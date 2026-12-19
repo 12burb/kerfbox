@@ -24,7 +24,7 @@ type Props = {
  * or copy that JSON to the clipboard. The file IS the shareable artifact;
  * import it back from the archive on any device.
  *
- * (Markdown export lives on the kerf masthead in BriefStage.tsx.)
+ * (Markdown export lives on the kerf masthead in KerfStage.tsx.)
  */
 export default function SaveBar({ state, onSave, kerf, meta }: Props) {
   const [copied, setCopied] = useState(false);

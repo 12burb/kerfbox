@@ -1,6 +1,6 @@
 import Link from "next/link";
 import dynamicImport from "next/dynamic";
-import { ACCENT, ACCENT_DIM, BG_2, MUTED } from "@/components/cmo/shared";
+import { ACCENT, ACCENT_DIM, BG_2, MUTED } from "@/components/kerf/shared";
 
 // Keep static — the demo carousel is client-rendered but the rest of
 // the page is hydration-light marketing content.
@@ -13,7 +13,7 @@ export const dynamic = "force-static";
 // rendered first demo, no layout shift) shrinks the initial JS payload
 // without changing the first paint. Imported under an aliased name so
 // it doesn't shadow the route's `export const dynamic` flag above.
-const DemoCarousel = dynamicImport(() => import("@/components/cmo/DemoCarousel"));
+const DemoCarousel = dynamicImport(() => import("@/components/kerf/DemoCarousel"));
 
 // Single source for the FAQ — rendered as the visible accordion below and
 // emitted as FAQPage structured data so the same Q&A can surface as a rich

@@ -1,12 +1,15 @@
-# CMO-in-a-Box — Hackathon Kit
+# Hackathon kit (historical): CMO-in-a-Box
 
-> **Historical artifact.** This is the original hackathon planning doc, kept for
-> provenance. The shipped product diverged: it's now **kerf.box**, the artifact
-> is a **Kerf** (not a "brief"), and it is **account-free** — there is no
-> Supabase, no Clerk, and no server-side persistence. Saved kerfs live in the
-> browser's `localStorage`, and live inference runs on the caller's own
-> Anthropic key (BYOK). The Supabase/Clerk "production path" notes below were
-> never taken. See [`README.md`](README.md) for how it actually works.
+> **Historical artifact.** This is the original hackathon planning doc, written
+> when the project was called **CMO-in-a-Box**, and kept unedited below for
+> provenance. It does not describe the current product. The shipped product
+> diverged: it's now **kerf.box**, the artifact is a **Kerf** (not a "brief"),
+> and it is **account-free** — there is no Supabase, no Clerk, and no
+> server-side persistence. Saved kerfs live in the browser's `localStorage`,
+> and live inference runs on the caller's own AI provider key (BYOK:
+> Anthropic, OpenAI-compatible providers, or a local model). The
+> Supabase/Clerk "production path" notes below were never taken. See the
+> [README](../README.md) for how it actually works.
 
 **Tagline:** Strategy before copy.
 

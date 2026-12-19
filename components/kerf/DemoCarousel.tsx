@@ -1,7 +1,7 @@
 "use client";
 
 import { useRef, useState } from "react";
-import KerfStage from "./BriefStage";
+import KerfStage from "./KerfStage";
 import { ACCENT, ACCENT_DIM, BG_2, MUTED } from "./shared";
 import { DEMOS, type DemoId } from "@/lib/demos";
 

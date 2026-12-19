@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
-import { ACCENT, ACCENT_DIM, MUTED } from "@/components/cmo/shared";
+import { ACCENT, ACCENT_DIM, MUTED } from "@/components/kerf/shared";
 import {
   listArchive,
   deleteArchived,

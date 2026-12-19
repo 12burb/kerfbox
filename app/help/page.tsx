@@ -1,6 +1,6 @@
 import Link from "next/link";
 import type { Metadata } from "next";
-import { ACCENT, ACCENT_DIM, BG_2, MUTED } from "@/components/cmo/shared";
+import { ACCENT, ACCENT_DIM, BG_2, MUTED } from "@/components/kerf/shared";
 import { PROVIDER_LIST } from "@/lib/providers";
 import { SITE_NAME, ISSUES_URL } from "@/lib/site";
 

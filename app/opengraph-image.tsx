@@ -6,7 +6,7 @@ import { SITE_NAME, SITE_TAGLINE, SITE_URL } from "@/lib/site";
  * og:image and twitter:image tags to this route, so layout.tsx doesn't
  * need to reference it. Edge runtime keeps cold starts fast.
  *
- * Brand palette mirrors components/cmo/shared.ts (red accent on near-black).
+ * Brand palette mirrors components/kerf/shared.ts (red accent on near-black).
  * We use the default system font — pulling Fraunces/JetBrains here would
  * mean bundling font binaries for a marginal visual gain on a card.
  */

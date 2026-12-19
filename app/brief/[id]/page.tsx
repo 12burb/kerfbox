@@ -2,9 +2,9 @@
 
 import { use, useEffect, useState } from "react";
 import Link from "next/link";
-import KerfView from "@/components/cmo/BriefView";
+import KerfView from "@/components/kerf/KerfView";
 import { getArchived, type ArchivedKerf } from "@/lib/archive";
-import { ACCENT, ACCENT_DIM, MUTED } from "@/components/cmo/shared";
+import { ACCENT, ACCENT_DIM, MUTED } from "@/components/kerf/shared";
 
 /**
  * Saved-kerf detail view. Account-free: the kerf is read from this

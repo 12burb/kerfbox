@@ -15,7 +15,7 @@
 import { useEffect } from "react";
 import Link from "next/link";
 
-// Brand palette — keep in lockstep with components/cmo/shared.ts and
+// Brand palette — keep in lockstep with components/kerf/shared.ts and
 // app/globals.css. Red accent, not the legacy orange.
 const ACCENT = "#ff1744";
 const ACCENT_DIM = "#8a0a22";

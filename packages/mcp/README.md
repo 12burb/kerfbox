@@ -38,9 +38,20 @@ model knowledge and signals ship without citations (never fabricated ones).
 
 ## Install
 
+No global install is needed: MCP hosts such as Claude Desktop and Cursor run
+the server on demand with `npx -y kerfbox-mcp`. To try it from a terminal:
+
 ```bash
-# No global install required — Claude Desktop / Cursor will run via npx.
+npx -y kerfbox-mcp
 ```
+
+The server speaks MCP over stdio, so it waits for a host to connect.
+
+> **Version note.** The multi-provider settings below (`KERFBOX_BYOK_API_KEY`,
+> `KERFBOX_BYOK_PROVIDER`, `KERFBOX_BYOK_MODEL`, `KERFBOX_BYOK_BASE_URL`) were
+> added in 0.3.0. Version 0.2.x reads only `KERFBOX_BYOK_ANTHROPIC_KEY` (or
+> bare `ANTHROPIC_API_KEY`) and supports Anthropic keys only. Check which
+> version `npx` resolves with `npm view kerfbox-mcp version`.
 
 ## Configure
 
@@ -192,6 +203,21 @@ when it needs to think about marketing.
 
 ---
 
+## Development
+
+The source is [`src/index.ts`](src/index.ts); the compiled output in `dist/`
+is committed alongside it.
+
+```bash
+npm ci          # also builds via the prepare script
+npm run build   # tsc -> dist/
+```
+
+CI rebuilds `dist/` on every push and fails if the committed output is out of
+date, so run `npm run build` and commit `dist/` together with source changes.
+
+---
+
 ## License
 
-MIT
+MIT — see [`LICENSE`](LICENSE).

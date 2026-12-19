@@ -3,7 +3,7 @@ import Link from "next/link";
 /**
  * 404 boundary. Shape mirrors app/error.tsx so the recovery surfaces feel
  * like one system. Brand palette (red accent) kept in lockstep with
- * components/cmo/shared.ts and app/globals.css.
+ * components/kerf/shared.ts and app/globals.css.
  */
 
 const ACCENT = "#ff1744";

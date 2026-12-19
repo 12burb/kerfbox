@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import KerfStage from "./BriefStage";
+import KerfStage from "./KerfStage";
 import CopyModal from "./CopyModal";
 import { CopySchema, type Kerf, type CalendarEntry, type Copy } from "@/lib/schema";
 import { buildByokHeaders, defaultByokSettings, loadByokSettings, type ByokSettings } from "@/lib/byok-store";

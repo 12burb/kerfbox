@@ -6,7 +6,7 @@
  * *above* the normal layout/error tree. Next renders this in place of the
  * whole document, so it MUST supply its own <html> and <body>, and it
  * can't rely on app/globals.css classes being present. Everything is
- * inlined; brand palette mirrors components/cmo/shared.ts.
+ * inlined; brand palette mirrors components/kerf/shared.ts.
  */
 
 import { useEffect } from "react";

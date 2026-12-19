@@ -2,17 +2,17 @@
 
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
-import InputStage from "@/components/cmo/InputStage";
-import WorkingStage from "@/components/cmo/WorkingStage";
-import KerfStage from "@/components/cmo/BriefStage";
-import CopyModal from "@/components/cmo/CopyModal";
-import SaveBar, { type SaveState } from "@/components/cmo/SaveBar";
+import InputStage from "@/components/kerf/InputStage";
+import WorkingStage from "@/components/kerf/WorkingStage";
+import KerfStage from "@/components/kerf/KerfStage";
+import CopyModal from "@/components/kerf/CopyModal";
+import SaveBar, { type SaveState } from "@/components/kerf/SaveBar";
 import {
   ACCENT,
   ACCENT_DIM,
   MUTED,
   type ResearchStep,
-} from "@/components/cmo/shared";
+} from "@/components/kerf/shared";
 import { KerfSchema, CopySchema, type Kerf, type CalendarEntry, type Copy } from "@/lib/schema";
 import { readSSE } from "@/lib/sse";
 import { saveToArchive } from "@/lib/archive";
@@ -70,7 +70,7 @@ export default function AppPage() {
   }, []);
 
   // Hydrate BYOK settings from localStorage on first mount. Saved-kerf
-  // views (`components/cmo/BriefView.tsx`) read the same store so users
+  // views (`components/kerf/KerfView.tsx`) read the same store so users
   // who configure a provider here once can generate copy from their
   // archive without re-entering anything.
   useEffect(() => {

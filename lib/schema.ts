@@ -97,7 +97,7 @@ export const CalendarEntrySchema = z.object({
 
 /**
  * Concepts MUST be exactly 3 and calendar MUST be exactly 7 — this is
- * the contract the UI relies on (BriefStage renders 3 wedge cards and a
+ * the contract the UI relies on (KerfStage renders 3 wedge cards and a
  * Mon-Sun row). The superRefine enforces that:
  *   - concept ids are unique (otherwise the calendar's concept_id can't
  *     unambiguously reference a concept)

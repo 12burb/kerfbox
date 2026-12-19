@@ -48,18 +48,37 @@ prompt.
   back to an in-memory limiter when unconfigured
 - **MCP server** on npm as [`kerfbox-mcp`](https://www.npmjs.com/package/kerfbox-mcp), source in-repo at [`packages/mcp`](packages/mcp)
 
+### Project layout
+
+| Path | Contents |
+| --- | --- |
+| [`app/`](app) | Next.js App Router pages and the API routes (`app/api/strategy`, `app/api/copy`, `app/api/openapi.json`). |
+| [`components/kerf/`](components/kerf) | UI for the input, research, kerf, and copy stages. |
+| [`lib/`](lib) | Prompts, schemas, provider presets, BYOK handling, rate limiting, export. |
+| [`packages/mcp/`](packages/mcp) | The `kerfbox-mcp` MCP server (separate npm package). |
+| [`docs/`](docs) | Project history, including the original [hackathon kit](docs/hackathon-kit.md). |
+
 ---
 
 ## Local development
 
-Requires Node ≥ 18.17 and [pnpm](https://pnpm.io).
+Requires Node ≥ 18.18 (Node 22 LTS recommended; CI uses it) and
+[pnpm](https://pnpm.io).
 
 ```bash
+git clone https://github.com/12burb/kerfbox.git
+cd kerfbox
 pnpm install
 pnpm dev
 ```
 
 Open [http://localhost:3000](http://localhost:3000).
+
+| Script | What it does |
+| --- | --- |
+| `pnpm dev` | Start the Next.js dev server on port 3000. |
+| `pnpm build` | Production build (includes the TypeScript type check). |
+| `pnpm start` | Serve the production build. |
 
 There are no required secrets — kerf.box is account-free, so it boots with
 nothing configured. With no server key it serves demo content (callers bring
@@ -149,7 +168,9 @@ npx -y kerfbox-mcp
 Tools: `cut_kerf` and `generate_copy`. No API key needed; set
 `KERFBOX_BYOK_API_KEY` (plus `KERFBOX_BYOK_PROVIDER` for non-Anthropic keys)
 for live inference, or call with `demo: true`. See
-[`packages/mcp`](packages/mcp) for configuration.
+[`packages/mcp`](packages/mcp) for configuration. The multi-provider
+`KERFBOX_BYOK_*` settings need `kerfbox-mcp` 0.3.0 or later; 0.2.x accepts
+Anthropic keys only, via `KERFBOX_BYOK_ANTHROPIC_KEY`.
 
 ---
 
@@ -173,6 +194,13 @@ Found a vulnerability? Please report it via the
 
 Deployed on Vercel. Production alias is pinned to `kerfbox.vercel.app` in
 [`vercel.json`](vercel.json). Push to `main` to deploy.
+
+## Continuous integration
+
+[`.github/workflows/ci.yml`](.github/workflows/ci.yml) runs on every push and
+pull request: it installs with `pnpm install --frozen-lockfile` and runs
+`pnpm build` for the web app, then runs `npm ci` and the TypeScript build for
+`packages/mcp` and checks that the committed `dist/` matches the source.
 
 ---
 

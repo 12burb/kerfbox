@@ -46,7 +46,7 @@ prompt.
   on model knowledge with no fabricated citations
 - **Upstash Redis** (or Vercel KV) for distributed, per-IP rate limiting; falls
   back to an in-memory limiter when unconfigured
-- **MCP server** on npm as [`kerfbox-mcp`](https://www.npmjs.com/package/kerfbox-mcp), source in-repo at [`packages/mcp`](packages/mcp)
+- **MCP server** `kerfbox-mcp`, installed straight from GitHub (`npx -y github:12burb/kerfbox#mcp`), source at [`packages/mcp`](packages/mcp)
 
 ### Project layout
 
@@ -55,7 +55,7 @@ prompt.
 | [`app/`](app) | Next.js App Router pages and the API routes (`app/api/strategy`, `app/api/copy`, `app/api/openapi.json`). |
 | [`components/kerf/`](components/kerf) | UI for the input, research, kerf, and copy stages. |
 | [`lib/`](lib) | Prompts, schemas, provider presets, BYOK handling, rate limiting, export. |
-| [`packages/mcp/`](packages/mcp) | The `kerfbox-mcp` MCP server (separate npm package). |
+| [`packages/mcp/`](packages/mcp) | The `kerfbox-mcp` MCP server, published to the `mcp` branch for GitHub installs. |
 | [`docs/`](docs) | Project history, including the original [hackathon kit](docs/hackathon-kit.md). |
 
 ---
@@ -162,15 +162,17 @@ Agents (Claude Desktop, Cursor, custom Agent SDK builds) can call kerf.box over
 the Model Context Protocol:
 
 ```bash
-npx -y kerfbox-mcp
+npx -y github:12burb/kerfbox#mcp
 ```
 
-Tools: `cut_kerf` and `generate_copy`. No API key needed; set
+This installs the server from the repo's `mcp` branch (needs Node.js 18.17+
+and git). Tools: `cut_kerf` and `generate_copy`. No API key needed; set
 `KERFBOX_BYOK_API_KEY` (plus `KERFBOX_BYOK_PROVIDER` for non-Anthropic keys)
 for live inference, or call with `demo: true`. See
 [`packages/mcp`](packages/mcp) for configuration. The multi-provider
-`KERFBOX_BYOK_*` settings need `kerfbox-mcp` 0.3.0 or later; 0.2.x accepts
-Anthropic keys only, via `KERFBOX_BYOK_ANTHROPIC_KEY`.
+`KERFBOX_BYOK_*` settings need 0.3.0 or later, which the GitHub install
+provides. The older `kerfbox-mcp` 0.2.0 on npm accepts Anthropic keys only,
+via `KERFBOX_BYOK_ANTHROPIC_KEY`.
 
 ---
 

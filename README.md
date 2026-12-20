@@ -39,19 +39,25 @@ model knowledge and signals ship without citations (never fabricated ones).
 ## Install
 
 No global install is needed: MCP hosts such as Claude Desktop and Cursor run
-the server on demand with `npx -y kerfbox-mcp`. To try it from a terminal:
+the server on demand, installed straight from GitHub (Node.js 18.17+ and git
+must be on your PATH). To try it from a terminal:
 
 ```bash
-npx -y kerfbox-mcp
+npx -y github:12burb/kerfbox#mcp
 ```
+
+The `mcp` branch of the repo holds just this package, and a GitHub Action
+refreshes it whenever `packages/mcp` changes on `main`. To pin an exact build,
+use a commit from that branch: `npx -y github:12burb/kerfbox#<commit>`.
 
 The server speaks MCP over stdio, so it waits for a host to connect.
 
-> **Version note.** The multi-provider settings below (`KERFBOX_BYOK_API_KEY`,
-> `KERFBOX_BYOK_PROVIDER`, `KERFBOX_BYOK_MODEL`, `KERFBOX_BYOK_BASE_URL`) were
-> added in 0.3.0. Version 0.2.x reads only `KERFBOX_BYOK_ANTHROPIC_KEY` (or
-> bare `ANTHROPIC_API_KEY`) and supports Anthropic keys only. Check which
-> version `npx` resolves with `npm view kerfbox-mcp version`.
+> **Version note.** The GitHub install is 0.3.0 or later. The multi-provider
+> settings below (`KERFBOX_BYOK_API_KEY`, `KERFBOX_BYOK_PROVIDER`,
+> `KERFBOX_BYOK_MODEL`, `KERFBOX_BYOK_BASE_URL`) were added in 0.3.0. The older
+> `kerfbox-mcp` package on npm is 0.2.0, which reads only
+> `KERFBOX_BYOK_ANTHROPIC_KEY` (or bare `ANTHROPIC_API_KEY`) and supports
+> Anthropic keys only, so use the GitHub install above.
 
 ## Configure
 
@@ -70,7 +76,7 @@ Edit `~/Library/Application Support/Claude/claude_desktop_config.json`
   "mcpServers": {
     "kerfbox": {
       "command": "npx",
-      "args": ["-y", "kerfbox-mcp"],
+      "args": ["-y", "github:12burb/kerfbox#mcp"],
       "env": {
         "KERFBOX_BYOK_API_KEY": "sk-ant-..."
       }
@@ -105,7 +111,7 @@ Add to `.cursor/mcp.json` in your project (or globally):
   "mcpServers": {
     "kerfbox": {
       "command": "npx",
-      "args": ["-y", "kerfbox-mcp"],
+      "args": ["-y", "github:12burb/kerfbox#mcp"],
       "env": {
         "KERFBOX_BYOK_API_KEY": "sk-ant-..."
       }
@@ -127,7 +133,7 @@ for await (const message of query({
     mcpServers: {
       kerfbox: {
         command: "npx",
-        args: ["-y", "kerfbox-mcp"],
+        args: ["-y", "github:12burb/kerfbox#mcp"],
         env: {
           KERFBOX_BYOK_API_KEY: process.env.KERFBOX_BYOK_API_KEY!,
         },

@@ -1,0 +1,44 @@
+# Keeps the `mcp` branch equal to packages/mcp on main, so the MCP server can
+# be installed straight from GitHub:  npx -y github:12burb/kerfbox#mcp
+# Runs only when packages/mcp changes (or by hand), so it costs almost nothing.
+name: MCP branch
+
+on:
+  push:
+    branches: [main]
+    paths: ["packages/mcp/**"]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: mcp-branch
+  cancel-in-progress: false
+
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 1
+      - name: Commit packages/mcp to the mcp branch
+        run: |
+          set -euo pipefail
+          tree=$(git rev-parse HEAD:packages/mcp)
+          parent=""
+          if git fetch --depth=1 origin mcp 2>/dev/null; then
+            parent=$(git rev-parse FETCH_HEAD)
+            if [ "$(git rev-parse "$parent^{tree}")" = "$tree" ]; then
+              echo "mcp branch already matches packages/mcp"; exit 0
+            fi
+          fi
+          version=$(node -p "require('./packages/mcp/package.json').version")
+          commit=$(git -c user.name="github-actions[bot]" \
+            -c user.email="41898282+github-actions[bot]@users.noreply.github.com" \
+            commit-tree "$tree" ${parent:+-p "$parent"} \
+            -m "kerfbox-mcp $version from main ${GITHUB_SHA::7}")
+          git push origin "$commit:refs/heads/mcp"
+          echo "mcp branch -> $commit (kerfbox-mcp $version)"

@@ -66,7 +66,7 @@ export default function HelpPage() {
               </li>
               <li>
                 <strong style={{ color: FG }}>From your agent (MCP or HTTP).</strong>{" "}
-                Add <code className="mono">npx -y kerfbox-mcp</code> to Claude
+                Add <code className="mono">npx -y github:12burb/kerfbox#mcp</code> to Claude
                 Desktop, Cursor, or any MCP client — or call the open HTTP API
                 directly. Details below.
               </li>
@@ -240,7 +240,7 @@ cd kerfbox && pnpm install && pnpm dev
   "mcpServers": {
     "kerfbox": {
       "command": "npx",
-      "args": ["-y", "kerfbox-mcp"],
+      "args": ["-y", "github:12burb/kerfbox#mcp"],
       "env": {
         "KERFBOX_BYOK_PROVIDER": "openai",
         "KERFBOX_BYOK_API_KEY": "sk-...",

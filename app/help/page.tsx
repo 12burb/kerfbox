@@ -184,7 +184,7 @@ export default function HelpPage() {
             <p className="mt-4 text-xs" style={{ color: MUTED }}>
               Model is optional everywhere — leave it blank for the default above,
               or type any model id your key can access (e.g.{" "}
-              <code className="mono">gpt-5.1-mini</code>,{" "}
+              <code className="mono">gpt-5.6-terra</code>,{" "}
               <code className="mono">claude-opus-4-8</code>).
             </p>
           </section>

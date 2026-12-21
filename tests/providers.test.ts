@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { validateBaseUrl, resolveByok, chatCompleteJson } from "../lib/providers.ts";
+import { PROVIDER_LIST, validateBaseUrl, resolveByok, chatCompleteJson } from "../lib/providers.ts";
 
 test("validateBaseUrl accepts public https and loopback http", () => {
   assert.deepEqual(validateBaseUrl("https://api.example.com/v1/chat/completions"), {
@@ -166,4 +166,32 @@ test("chatCompleteJson stops reading an oversized response", async (t) => {
     /Provider error: endpoint sent too large a response/
   );
   assert.ok(cancelled && sentMb < 10, `read ${sentMb} MB`);
+});
+
+test("provider presets don't default to models their provider has shut down", () => {
+  // From each provider's own deprecation page, checked 2026-12-21.
+  const gone = ["kimi-latest", "deepseek-chat", "llama-3.3-70b-versatile"];
+  for (const p of PROVIDER_LIST) assert.ok(!gone.includes(p.defaultModel ?? ""), p.id);
+});
+
+test("a preset's reasoning effort goes only with its own default model", async (t) => {
+  const resolve = (extra: Record<string, string>) => {
+    const r = resolveByok(req({ "x-provider": "deepseek", "x-api-key": "sk-test-1234567890", ...extra }));
+    assert.ok(r.ok && r.byok?.kind === "openai-compatible");
+    return r.byok;
+  };
+  assert.equal(resolve({}).reasoningEffort, "none");
+  assert.equal(resolve({ "x-model": "deepseek-v4-pro" }).reasoningEffort, null);
+  assert.equal(resolve({ "x-base-url": "https://proxy.example.com/v1" }).reasoningEffort, null);
+
+  const bodies: Array<Record<string, unknown>> = [];
+  t.mock.method(globalThis, "fetch", async (_url: string, init: RequestInit) => {
+    bodies.push(JSON.parse(String(init.body)));
+    return Response.json({ choices: [{ message: { content: "{}" } }] });
+  });
+  const call = { baseUrl: "https://api.example.com/v1", apiKey: null, model: "m", system: "s", user: "u", maxTokens: 10 };
+  await chatCompleteJson({ ...call, reasoningEffort: "none" });
+  await chatCompleteJson({ ...call, reasoningEffort: null });
+  assert.equal(bodies[0].reasoning_effort, "none");
+  assert.ok(!("reasoning_effort" in bodies[1]));
 });

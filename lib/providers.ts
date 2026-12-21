@@ -59,6 +59,11 @@ export type ProviderPreset = {
    * points, not gospel.
    */
   defaultModel: string | null;
+  /**
+   * `reasoning_effort` to send with defaultModel. Not sent when the caller
+   * picks their own model or endpoint, which may not accept it.
+   */
+  defaultReasoningEffort?: string;
   /** Where a user creates a key. null when there's no key portal (custom). */
   keyUrl: string | null;
   /** Placeholder showing what the key looks like. */
@@ -98,7 +103,7 @@ export const PROVIDERS: Record<ProviderId, ProviderPreset> = {
     label: "Google Gemini",
     kind: "openai-compatible",
     baseUrl: "https://generativelanguage.googleapis.com/v1beta/openai",
-    defaultModel: "gemini-2.5-flash",
+    defaultModel: "gemini-3.8-flash",
     keyUrl: "https://aistudio.google.com/apikey",
     keyHint: "AIza...",
   },
@@ -107,7 +112,10 @@ export const PROVIDERS: Record<ProviderId, ProviderPreset> = {
     label: "Kimi (Moonshot AI)",
     kind: "openai-compatible",
     baseUrl: "https://api.moonshot.ai/v1",
-    defaultModel: "kimi-latest",
+    defaultModel: "kimi-k3.1-pro",
+    // K3 models always think, at "max" unless told otherwise — far past our
+    // output budget and request time for one kerf.
+    defaultReasoningEffort: "low",
     keyUrl: "https://platform.moonshot.ai/console/api-keys",
     keyHint: "sk-...",
   },
@@ -126,7 +134,9 @@ export const PROVIDERS: Record<ProviderId, ProviderPreset> = {
     label: "DeepSeek",
     kind: "openai-compatible",
     baseUrl: "https://api.deepseek.com/v1",
-    defaultModel: "deepseek-chat",
+    defaultModel: "deepseek-flash",
+    // Non-thinking, which is what the retired "deepseek-chat" name meant.
+    defaultReasoningEffort: "none",
     keyUrl: "https://platform.deepseek.com/api_keys",
     keyHint: "sk-...",
   },
@@ -135,7 +145,7 @@ export const PROVIDERS: Record<ProviderId, ProviderPreset> = {
     label: "Groq",
     kind: "openai-compatible",
     baseUrl: "https://api.groq.com/openai/v1",
-    defaultModel: "llama-3.3-70b-versatile",
+    defaultModel: "openai/gpt-oss-120b",
     keyUrl: "https://console.groq.com/keys",
     keyHint: "gsk_...",
   },
@@ -199,6 +209,7 @@ export type ByokConfig =
       baseUrl: string;
       apiKey: string | null;
       model: string;
+      reasoningEffort: string | null;
     };
 
 export type ByokResolution =
@@ -396,6 +407,10 @@ export function resolveByok(req: Request): ByokResolution {
       baseUrl,
       apiKey: apiKey || null,
       model: resolvedModel,
+      reasoningEffort:
+        resolvedModel === preset.defaultModel && baseUrl === preset.baseUrl
+          ? preset.defaultReasoningEffort ?? null
+          : null,
     },
   };
 }
@@ -509,9 +524,10 @@ export async function chatCompleteJson(opts: {
   system: string;
   user: string;
   maxTokens: number;
+  reasoningEffort?: string | null;
   signal?: AbortSignal;
 }): Promise<string> {
-  const { baseUrl, apiKey, model, system, user, maxTokens, signal } = opts;
+  const { baseUrl, apiKey, model, system, user, maxTokens, reasoningEffort, signal } = opts;
   const url = `${baseUrl}/chat/completions`;
   const headers: Record<string, string> = { "Content-Type": "application/json" };
   if (apiKey) headers.Authorization = `Bearer ${apiKey}`;
@@ -527,7 +543,12 @@ export async function chatCompleteJson(opts: {
       res = await fetch(url, {
         method: "POST",
         headers,
-        body: JSON.stringify({ model, messages, [tokenParam]: tokens }),
+        body: JSON.stringify({
+          model,
+          messages,
+          [tokenParam]: tokens,
+          ...(reasoningEffort ? { reasoning_effort: reasoningEffort } : {}),
+        }),
         signal,
         // Never follow redirects: validateBaseUrl vetted only the URL the
         // caller gave us, and a public endpoint answering 307 → an internal

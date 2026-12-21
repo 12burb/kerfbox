@@ -111,6 +111,7 @@ export async function POST(req: Request) {
         system,
         user,
         maxTokens: 4000,
+        reasoningEffort: byok.reasoningEffort,
         // Stop paying for inference the caller has walked away from.
         signal: req.signal,
       });

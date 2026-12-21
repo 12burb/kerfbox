@@ -305,6 +305,7 @@ async function runOpenAICompatStream(
     system,
     user,
     maxTokens: 16000,
+    reasoningEffort: cfg.reasoningEffort,
     signal,
   });
 

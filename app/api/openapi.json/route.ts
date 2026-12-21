@@ -208,7 +208,7 @@ export function GET(req: Request) {
           required: false,
           schema: { type: "string" },
           description:
-            "Optional model override (e.g. `gpt-5.1-mini`, `claude-opus-4-8`). Omit to " +
+            "Optional model override (e.g. `gpt-5.6-terra`, `claude-opus-4-8`). Omit to " +
             "use the provider's default.",
         },
         BaseUrlHeader: {

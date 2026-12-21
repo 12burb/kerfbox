@@ -1,4 +1,5 @@
 import Anthropic from "@anthropic-ai/sdk";
+import { providerError } from "./providers";
 
 /**
  * Resolve the server-side Anthropic key.
@@ -42,6 +43,34 @@ export function hasAnthropicKey(): boolean {
   return Boolean(serverAnthropicKey());
 }
 
+/**
+ * Statuses where Anthropic's error message tells a BYOK caller how to fix
+ * THEIR setup: bad request, invalid key, no access, unknown/retired model,
+ * too large, rate-limited on their account, overloaded.
+ */
+const ACTIONABLE_STATUSES = new Set([400, 401, 403, 404, 413, 429, 529]);
+
+/**
+ * Map an Anthropic SDK error from a BYOK call to a caller-safe
+ * `Provider error (HTTP n): …` (the prefix the routes already pass
+ * through), mirroring what the OpenAI-compatible path reports. Returns
+ * null for anything else, which the routes collapse to a generic message.
+ *
+ * Only use this for the caller's own key — a self-host's server key is the
+ * operator's business, not the caller's.
+ */
+export function anthropicByokError(err: unknown, apiKey: string): Error | null {
+  if (!(err instanceof Anthropic.APIError)) return null;
+  const status = typeof err.status === "number" ? err.status : null;
+  if (status === null || !ACTIONABLE_STATUSES.has(status)) return null;
+  const body = err.error as { error?: { type?: unknown; message?: unknown } } | undefined;
+  const detail =
+    (typeof body?.error?.message === "string" && body.error.message) ||
+    (typeof body?.error?.type === "string" && body.error.type) ||
+    "request rejected by Anthropic";
+  return providerError(status, `Anthropic: ${detail}`, apiKey);
+}
+
 // BYOK header parsing lives in lib/providers.ts (resolveByok) as of the
 // multi-provider release — it handles X-Provider/X-Api-Key/X-Model/
 // X-Base-Url plus the legacy X-Anthropic-Key path, including the sk-ant-
@@ -60,7 +89,13 @@ export function hasAnthropicKey(): boolean {
  * If a model name disappears (Anthropic deprecation window), override
  * via env: KERFBOX_STRATEGY_MODEL / KERFBOX_COPY_MODEL.
  */
+//
+// claude-sonnet-4-20250514 (the previous default) was retired by Anthropic
+// on 2026-06-15, so every live run without an override failed. Sonnet 4.6
+// is the closest drop-in: it accepts the same web_search_20250305 tool and,
+// with `thinking` omitted, runs without extended thinking, so the 8000-token
+// output budget behaves as before.
 export const STRATEGY_MODEL =
-  process.env.KERFBOX_STRATEGY_MODEL || "claude-sonnet-4-20250514";
+  process.env.KERFBOX_STRATEGY_MODEL || "claude-sonnet-4-6";
 export const COPY_MODEL =
   process.env.KERFBOX_COPY_MODEL || "claude-haiku-4-5";

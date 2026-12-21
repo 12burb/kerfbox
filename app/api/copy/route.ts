@@ -1,7 +1,7 @@
 import type Anthropic from "@anthropic-ai/sdk";
 import { NextResponse } from "next/server";
 import { CopyRequestSchema, CopySchema } from "@/lib/schema";
-import { getAnthropic, hasAnthropicKey, COPY_MODEL } from "@/lib/anthropic";
+import { getAnthropic, hasAnthropicKey, anthropicByokError, COPY_MODEL } from "@/lib/anthropic";
 import { resolveByok, chatCompleteJson, PROVIDER_ERROR_PREFIX } from "@/lib/providers";
 import { buildCopyMessages } from "@/lib/prompts";
 import { DEMO_COPY } from "@/lib/demo";
@@ -111,6 +111,8 @@ export async function POST(req: Request) {
         system,
         user,
         maxTokens: 4000,
+        // Stop paying for inference the caller has walked away from.
+        signal: req.signal,
       });
     } else {
       const client = getAnthropic(byok?.apiKey ?? null);
@@ -126,7 +128,7 @@ export async function POST(req: Request) {
           { type: "text", text: system, cache_control: { type: "ephemeral" } },
         ] as unknown as Anthropic.TextBlockParam[],
         messages: [{ role: "user", content: user }],
-      });
+      }, { signal: req.signal });
 
       text = response.content
         .filter((b): b is Extract<typeof b, { type: "text" }> => b.type === "text")
@@ -156,9 +158,17 @@ export async function POST(req: Request) {
     // exception: provider errors built by chatCompleteJson (status +
     // scrubbed provider message) pass through verbatim, because "model
     // not found" is exactly what a BYOK caller needs to see to fix it.
+    if (req.signal.aborted) {
+      // Client disconnected — nobody is listening for the response.
+      return new Response(null, { status: 499 });
+    }
     console.error("[/api/copy] failed", sanitizeForLog(err));
     if (err instanceof Error && err.message.startsWith(PROVIDER_ERROR_PREFIX)) {
       return NextResponse.json({ error: err.message }, { status: 502 });
+    }
+    const byokErr = byok?.kind === "anthropic" ? anthropicByokError(err, byok.apiKey) : null;
+    if (byokErr) {
+      return NextResponse.json({ error: byokErr.message }, { status: 502 });
     }
     return NextResponse.json(
       { error: "Inference failed. Please retry." },

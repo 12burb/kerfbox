@@ -1,6 +1,12 @@
 import type Anthropic from "@anthropic-ai/sdk";
-import { StrategyRequestSchema, KerfSchema, type SSEEvent, type Kerf } from "@/lib/schema";
-import { getAnthropic, hasAnthropicKey, STRATEGY_MODEL } from "@/lib/anthropic";
+import {
+  StrategyRequestSchema,
+  KerfSchema,
+  describeStrategyRequestError,
+  type SSEEvent,
+  type Kerf,
+} from "@/lib/schema";
+import { getAnthropic, hasAnthropicKey, anthropicByokError, STRATEGY_MODEL } from "@/lib/anthropic";
 import {
   resolveByok,
   chatCompleteJson,
@@ -342,7 +348,7 @@ export async function POST(req: Request) {
   if (!bodyRead.ok) return bodyRead.response;
   const parsed = StrategyRequestSchema.safeParse(bodyRead.body);
   if (!parsed.success) {
-    return jsonResponse(400, { error: "url and audience are required." });
+    return jsonResponse(400, { error: describeStrategyRequestError(bodyRead.body) });
   }
   const { url, audience } = parsed.data;
   const demoRequested = parsed.data.demo === true;
@@ -421,7 +427,11 @@ export async function POST(req: Request) {
           // IDs, request IDs, and partial prompt text in retry messages —
           // none of which the caller needs.
           console.error("[/api/strategy] stream failed", sanitizeForLog(err));
-          send({ type: "error", message: sanitizeStreamError(err) });
+          // A BYOK caller needs Anthropic's reason (invalid key, unknown
+          // model) to fix their own setup; everything else stays generic.
+          const byokErr =
+            byok?.kind === "anthropic" ? anthropicByokError(err, byok.apiKey) : null;
+          send({ type: "error", message: byokErr?.message ?? sanitizeStreamError(err) });
         }
       } finally {
         if (!closed) {

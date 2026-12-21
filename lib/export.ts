@@ -28,6 +28,11 @@ function mdEscapeLinkUrl(s: string): string {
     .replace(/\s+/g, "%20");
 }
 
+/** A pipe or newline in any cell would shift or break the whole row. */
+function mdTableCell(s: string): string {
+  return s.replace(/\|/g, "\\|").replace(/\r?\n/g, " ");
+}
+
 /**
  * Render a Kerf as a markdown document suitable for dropping into Notion,
  * Linear, or a static-site post.
@@ -129,11 +134,8 @@ export function kerfToMarkdown(kerf: Kerf, meta?: { url?: string; audience?: str
     lines.push("| Day | Time | Platform | Post Idea | Rationale |");
     lines.push("| --- | --- | --- | --- | --- |");
     for (const e of kerf.calendar) {
-      const cleanIdea = e.post_idea.replace(/\|/g, "\\|").replace(/\n/g, " ");
-      const cleanRationale = e.rationale.replace(/\|/g, "\\|").replace(/\n/g, " ");
-      lines.push(
-        `| ${e.day} | ${e.time} | ${e.platform} | ${cleanIdea} | ${cleanRationale} |`
-      );
+      const cells = [e.day, e.time, e.platform, e.post_idea, e.rationale].map(mdTableCell);
+      lines.push(`| ${cells.join(" | ")} |`);
     }
     lines.push("");
   }

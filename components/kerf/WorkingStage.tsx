@@ -8,9 +8,20 @@ type Props = {
   audience: string;
   researchSteps: ResearchStep[];
   elapsed: number;
+  /** Provider label for this run, or null for the canned demo. */
+  provider: string | null;
+  /** Only the Anthropic path has live web search. */
+  webSearch: boolean;
 };
 
-export default function WorkingStage({ url, audience, researchSteps, elapsed }: Props) {
+export default function WorkingStage({
+  url,
+  audience,
+  researchSteps,
+  elapsed,
+  provider,
+  webSearch,
+}: Props) {
   return (
     <div className="relative">
       <div className="flex items-center justify-between mb-6">
@@ -86,9 +97,9 @@ export default function WorkingStage({ url, audience, researchSteps, elapsed }: 
       <div className="mt-4 mono text-[11px] flex items-center gap-4" style={{ color: MUTED }}>
         {/* Deliberately generic: the actual model id is a server-side env
             override (KERFBOX_STRATEGY_MODEL) the client can't know. */}
-        <span>Model · Claude</span>
+        <span>Model · {provider ?? "none (demo data)"}</span>
         <span>·</span>
-        <span>Tools · web_search</span>
+        <span>Tools · {webSearch ? "web_search" : "none"}</span>
         <span>·</span>
         <span>Output · JSON</span>
       </div>

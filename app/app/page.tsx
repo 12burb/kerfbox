@@ -41,6 +41,7 @@ export default function AppPage() {
   const [copyError, setCopyError] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [elapsed, setElapsed] = useState(0);
+  const [demoRun, setDemoRun] = useState(false);
   const [saveState, setSaveState] = useState<SaveState>("idle");
   const timerRef = useRef<ReturnType<typeof setInterval> | null>(null);
   // AbortController for the in-flight /api/strategy fetch. Aborted on
@@ -142,6 +143,7 @@ export default function AppPage() {
     abortRef.current = controller;
 
     setStage("working");
+    setDemoRun(demoMode);
     setError(null);
     setKerf(null);
     setResearchSteps([]);
@@ -410,6 +412,8 @@ export default function AppPage() {
             audience={audience}
             researchSteps={researchSteps}
             elapsed={elapsed}
+            provider={demoRun ? null : PROVIDERS[byok.provider].label}
+            webSearch={!demoRun && PROVIDERS[byok.provider].kind === "anthropic"}
           />
         )}
 

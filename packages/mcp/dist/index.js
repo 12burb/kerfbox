@@ -46,25 +46,81 @@ import { CallToolRequestSchema, ListToolsRequestSchema, } from "@modelcontextpro
 // every Node 18+ runtime, including older 18.x where import attributes
 // behave differently.
 const PKG = JSON.parse(readFileSync(resolve(dirname(fileURLToPath(import.meta.url)), "..", "package.json"), "utf8"));
-const BASE_URL = process.env.KERFBOX_BASE_URL ??
-    process.env.CMOBOX_BASE_URL ??
-    "https://kerfbox.vercel.app";
+/**
+ * Read an env var, treating unset, empty and whitespace-only the same.
+ * MCP host configs are often copied from templates with `"KEY": ""`
+ * placeholders; with `??` an empty KERFBOX_BYOK_API_KEY would shadow a
+ * real fallback key, and an empty KERFBOX_BASE_URL would make every call
+ * fail with an opaque URL-parse error.
+ */
+function env(name) {
+    const v = process.env[name]?.trim();
+    return v ? v : undefined;
+}
+function resolveBaseUrl() {
+    const raw = env("KERFBOX_BASE_URL") ?? env("CMOBOX_BASE_URL") ?? "https://kerfbox.vercel.app";
+    let u;
+    try {
+        u = new URL(raw);
+    }
+    catch {
+        process.stderr.write(`[kerfbox-mcp] KERFBOX_BASE_URL is not a valid URL: ${raw}\n`);
+        process.exit(1);
+    }
+    if (u.protocol !== "https:" && u.protocol !== "http:") {
+        process.stderr.write(`[kerfbox-mcp] KERFBOX_BASE_URL must be http(s): ${raw}\n`);
+        process.exit(1);
+    }
+    // Trailing slash would produce `//api/strategy`.
+    return (u.origin + u.pathname).replace(/\/+$/, "");
+}
+const BASE_URL = resolveBaseUrl();
 // BYOK config. The generic KERFBOX_BYOK_API_KEY wins; the ≤0.2
 // Anthropic-only names remain as fallbacks. All names are namespaced
 // (except the legacy ANTHROPIC_API_KEY) so this server doesn't collide
 // with keys other tools read from the global env.
-const PROVIDER = (process.env.KERFBOX_BYOK_PROVIDER ?? "anthropic").trim().toLowerCase();
-const BYOK = process.env.KERFBOX_BYOK_API_KEY ??
-    process.env.KERFBOX_BYOK_ANTHROPIC_KEY ??
-    process.env.ANTHROPIC_API_KEY;
-const BYOK_MODEL = process.env.KERFBOX_BYOK_MODEL?.trim();
-const BYOK_BASE_URL = process.env.KERFBOX_BYOK_BASE_URL?.trim();
-if (!process.env.KERFBOX_BYOK_API_KEY &&
-    !process.env.KERFBOX_BYOK_ANTHROPIC_KEY &&
-    process.env.ANTHROPIC_API_KEY) {
+const PROVIDER = (env("KERFBOX_BYOK_PROVIDER") ?? "anthropic").toLowerCase();
+const BYOK = env("KERFBOX_BYOK_API_KEY") ??
+    env("KERFBOX_BYOK_ANTHROPIC_KEY") ??
+    env("ANTHROPIC_API_KEY");
+const BYOK_MODEL = env("KERFBOX_BYOK_MODEL");
+const BYOK_BASE_URL = env("KERFBOX_BYOK_BASE_URL");
+if (!env("KERFBOX_BYOK_API_KEY") &&
+    !env("KERFBOX_BYOK_ANTHROPIC_KEY") &&
+    env("ANTHROPIC_API_KEY")) {
     process.stderr.write("[kerfbox-mcp] using ANTHROPIC_API_KEY — please rename to " +
         "KERFBOX_BYOK_API_KEY in your MCP host config to avoid " +
         "colliding with other tools that read ANTHROPIC_API_KEY.\n");
+}
+{
+    const host = new URL(BASE_URL).hostname.replace(/^\[|\]$/g, "");
+    const loopback = host === "localhost" || host === "::1" || /^127\./.test(host);
+    if (BASE_URL.startsWith("http:") && !loopback && BYOK) {
+        process.stderr.write(`[kerfbox-mcp] warning: ${BASE_URL} is plain http — your provider key ` +
+            "would be sent unencrypted. Use https for anything but localhost.\n");
+    }
+}
+/** Upper bounds so a hung backend can't block a tool call forever. The
+ * hosted /api/strategy is capped at 90s server-side. */
+const STRATEGY_TIMEOUT_MS = 150_000;
+const COPY_TIMEOUT_MS = 60_000;
+/** fetch with a timeout and an error message that names the backend. */
+async function backendFetch(path, body, timeoutMs) {
+    try {
+        return await fetch(`${BASE_URL}${path}`, {
+            method: "POST",
+            headers: authHeaders(),
+            body: JSON.stringify(body),
+            signal: AbortSignal.timeout(timeoutMs),
+        });
+    }
+    catch (err) {
+        if (err instanceof Error && (err.name === "TimeoutError" || err.name === "AbortError")) {
+            throw new Error(`${path} timed out after ${Math.round(timeoutMs / 1000)}s`);
+        }
+        const cause = err instanceof Error && err.cause instanceof Error ? err.cause.message : String(err);
+        throw new Error(`could not reach ${BASE_URL}${path}: ${cause}`);
+    }
 }
 /**
  * True when the configured provider has enough to attempt a live run.
@@ -127,11 +183,7 @@ function authHeaders() {
  * working through the v0.1 → v0.2 deprecation window.
  */
 async function cutKerf(args) {
-    const res = await fetch(`${BASE_URL}/api/strategy`, {
-        method: "POST",
-        headers: authHeaders(),
-        body: JSON.stringify(args),
-    });
+    const res = await backendFetch("/api/strategy", args, STRATEGY_TIMEOUT_MS);
     if (!res.ok) {
         const txt = await res.text().catch(() => "");
         throw new Error(`/api/strategy failed (${res.status}): ${txt.slice(0, 500)}`);
@@ -194,9 +246,10 @@ async function cutKerf(args) {
         }
     }
     finally {
-        // Always release the lock so the underlying connection can be reaped
-        // even if a parse step or the read loop itself throws.
-        reader.releaseLock();
+        // Cancel (not just release) so the connection is closed even when the
+        // read loop throws mid-stream (e.g. the timeout fires). After a clean
+        // end of stream this is a no-op.
+        await reader.cancel().catch(() => { });
     }
     if (lastError)
         throw new Error(lastError);
@@ -209,16 +262,18 @@ async function generateCopy(args) {
     // this route. The Zod schema below rejects callers who pass `brief`
     // before we get here.
     const body = { kerf: args.kerf, entry: args.entry, demo: args.demo };
-    const res = await fetch(`${BASE_URL}/api/copy`, {
-        method: "POST",
-        headers: authHeaders(),
-        body: JSON.stringify(body),
-    });
+    const res = await backendFetch("/api/copy", body, COPY_TIMEOUT_MS);
     if (!res.ok) {
         const txt = await res.text().catch(() => "");
         throw new Error(`/api/copy failed (${res.status}): ${txt.slice(0, 500)}`);
     }
-    const json = (await res.json());
+    let json;
+    try {
+        json = (await res.json());
+    }
+    catch {
+        throw new Error("/api/copy returned a non-JSON response");
+    }
     if (json.error)
         throw new Error(json.error);
     return json.copy;

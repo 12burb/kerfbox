@@ -1,5 +1,11 @@
 import type Anthropic from "@anthropic-ai/sdk";
-import { StrategyRequestSchema, KerfSchema, type SSEEvent, type Kerf } from "@/lib/schema";
+import {
+  StrategyRequestSchema,
+  KerfSchema,
+  describeStrategyRequestError,
+  type SSEEvent,
+  type Kerf,
+} from "@/lib/schema";
 import { getAnthropic, hasAnthropicKey, STRATEGY_MODEL } from "@/lib/anthropic";
 import {
   resolveByok,
@@ -342,7 +348,7 @@ export async function POST(req: Request) {
   if (!bodyRead.ok) return bodyRead.response;
   const parsed = StrategyRequestSchema.safeParse(bodyRead.body);
   if (!parsed.success) {
-    return jsonResponse(400, { error: "url and audience are required." });
+    return jsonResponse(400, { error: describeStrategyRequestError(bodyRead.body) });
   }
   const { url, audience } = parsed.data;
   const demoRequested = parsed.data.demo === true;

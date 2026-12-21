@@ -190,6 +190,30 @@ export const CopyRequestSchema = z.object({
   demo: z.boolean().optional(),
 });
 
+/**
+ * Turn a StrategyRequestSchema failure into a caller-facing message.
+ *
+ * A missing field and a present-but-unusable one need different fixes:
+ * `javascript:alert(1)` or `ftp://…` is not "missing", so tell the caller
+ * the url must be http(s) instead of claiming nothing was sent.
+ */
+export function describeStrategyRequestError(body: unknown): string {
+  const b = body && typeof body === "object" ? (body as Record<string, unknown>) : {};
+  const url = typeof b.url === "string" ? b.url.trim() : "";
+  const audience = typeof b.audience === "string" ? b.audience.trim() : "";
+  if (!url || !audience) return "url and audience are required.";
+  if (!httpUrl.safeParse(b.url).success) {
+    return "url must be a valid http(s) URL (max 2000 chars).";
+  }
+  if (b.audience !== undefined && !StrategyRequestSchema.shape.audience.safeParse(b.audience).success) {
+    return "audience must be 1-500 characters.";
+  }
+  if (b.demo !== undefined && typeof b.demo !== "boolean") {
+    return "demo must be a boolean.";
+  }
+  return "url and audience are required.";
+}
+
 export type StrategyRequest = z.infer<typeof StrategyRequestSchema>;
 export type CopyRequest = z.infer<typeof CopyRequestSchema>;
 

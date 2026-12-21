@@ -15,7 +15,7 @@ concurrency:
 
 jobs:
   web:
-    name: Web app (build + type check)
+    name: Web app (test + build + type check)
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
@@ -31,6 +31,11 @@ jobs:
 
       - name: Install dependencies
         run: pnpm install --frozen-lockfile
+
+      # Unit tests use Node's built-in runner with native type stripping
+      # (Node 22.18+), so they need no extra dependencies.
+      - name: Test
+        run: pnpm test
 
       # `next build` compiles the app and runs the TypeScript type check.
       # No secrets are needed: without a server key the app serves demo content.

@@ -448,6 +448,35 @@ function extractErrorDetail(bodyText: string): string {
 }
 
 /**
+ * Most we will buffer from a provider. A full kerf is ~30 KB; the rest is
+ * headroom for reasoning text that some gateways include.
+ */
+const MAX_RESPONSE_BYTES = 4_000_000;
+
+/**
+ * Read a response body as text, giving up past MAX_RESPONSE_BYTES. The
+ * endpoint is caller-supplied, and one function instance serves many
+ * callers: an endless body must not be able to exhaust its memory.
+ */
+async function readTextCapped(res: Response, apiKey: string | null): Promise<string> {
+  if (!res.body) return "";
+  const reader = res.body.getReader();
+  const decoder = new TextDecoder();
+  let text = "";
+  let received = 0;
+  while (true) {
+    const { value, done } = await reader.read();
+    if (done) return text + decoder.decode();
+    received += value.byteLength;
+    if (received > MAX_RESPONSE_BYTES) {
+      await reader.cancel().catch(() => {});
+      throw providerError(null, "endpoint sent too large a response", apiKey);
+    }
+    text += decoder.decode(value, { stream: true });
+  }
+}
+
+/**
  * The model's output limit as named in a "max_tokens is too large" error:
  * the largest number below what we asked for. The 1024 floor skips status
  * codes, version numbers and the "1" of a "[1, 8192]" range.
@@ -528,7 +557,7 @@ export async function chatCompleteJson(opts: {
   let tokens = maxTokens;
   let res = await attempt(tokenParam, tokens);
   while (res.status === 400) {
-    const text = await res.text().catch(() => "");
+    const text = await readTextCapped(res, apiKey).catch(() => "");
     const limit = tokens === maxTokens ? outputLimitFromError(text, maxTokens) : null;
     if (/max_completion_tokens/i.test(text) && tokenParam === "max_tokens") {
       tokenParam = "max_completion_tokens";
@@ -542,13 +571,14 @@ export async function chatCompleteJson(opts: {
     res = await attempt(tokenParam, tokens);
   }
   if (!res.ok) {
-    const text = await res.text().catch(() => "");
+    const text = await readTextCapped(res, apiKey).catch(() => "");
     throw providerError(res.status, extractErrorDetail(text), apiKey);
   }
 
+  const body = await readTextCapped(res, apiKey);
   let json: unknown;
   try {
-    json = await res.json();
+    json = JSON.parse(body);
   } catch {
     throw providerError(null, "endpoint returned non-JSON — is this a /chat/completions API?", apiKey);
   }

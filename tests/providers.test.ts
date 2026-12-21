@@ -144,3 +144,26 @@ test("chatCompleteJson gives up when the endpoint keeps rejecting the token limi
   );
   assert.ok(fetchMock.mock.callCount() <= 4);
 });
+
+test("chatCompleteJson stops reading an oversized response", async (t) => {
+  let sentMb = 0;
+  let cancelled = false;
+  t.mock.method(globalThis, "fetch", async () =>
+    new Response(
+      new ReadableStream({
+        pull(c) {
+          if (sentMb++ < 50) c.enqueue(new Uint8Array(1_000_000).fill(32));
+          else c.close();
+        },
+        cancel() {
+          cancelled = true;
+        },
+      })
+    )
+  );
+  await assert.rejects(
+    chatCompleteJson({ baseUrl: "https://api.example.com/v1", apiKey: null, model: "m", system: "s", user: "u", maxTokens: 10 }),
+    /Provider error: endpoint sent too large a response/
+  );
+  assert.ok(cancelled && sentMb < 10, `read ${sentMb} MB`);
+});

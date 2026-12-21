@@ -220,9 +220,10 @@ export function parseKerfJson(
   const obj = raw as Record<string, unknown>;
 
   // Envelope form: { format, kerf, url, audience }. Bare form: the object
-  // IS the kerf. Try the nested kerf first, then the object itself.
-  const candidate = "kerf" in obj ? obj.kerf : obj;
-  const parsed = KerfSchema.safeParse(candidate);
+  // IS the kerf. Both have a `kerf` key (in a bare Kerf it's the cut), so
+  // validate the nested one first, then the object itself.
+  const nested = KerfSchema.safeParse(obj.kerf);
+  const parsed = nested.success ? nested : KerfSchema.safeParse(obj);
   if (!parsed.success) return null;
 
   const url = typeof obj.url === "string" ? obj.url : "";

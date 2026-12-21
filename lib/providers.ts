@@ -413,7 +413,7 @@ export function resolveByok(req: Request): ByokResolution {
  */
 export const PROVIDER_ERROR_PREFIX = "Provider error";
 
-function providerError(status: number | null, detail: string, apiKey: string | null): Error {
+export function providerError(status: number | null, detail: string, apiKey: string | null): Error {
   let msg = detail
     .replace(/[\r\n\t]+/g, " ")
     // eslint-disable-next-line no-control-regex

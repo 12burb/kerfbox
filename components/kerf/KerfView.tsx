@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import KerfStage from "./KerfStage";
 import CopyModal from "./CopyModal";
 import { CopySchema, type Kerf, type CalendarEntry, type Copy } from "@/lib/schema";
@@ -32,6 +32,10 @@ export default function KerfView({
   const [copyLoading, setCopyLoading] = useState(false);
   const [copyError, setCopyError] = useState<string | null>(null);
   const [byok, setByok] = useState<ByokSettings>(defaultByokSettings);
+  const copyAbortRef = useRef<AbortController | null>(null);
+
+  // Stop paying for copy nobody will see once the view unmounts.
+  useEffect(() => () => copyAbortRef.current?.abort(), []);
 
   // Hydrate BYOK from localStorage. Reading lazily on mount keeps the
   // component SSR-safe — localStorage is browser-only. loadByokSettings
@@ -41,6 +45,11 @@ export default function KerfView({
   }, []);
 
   const generateCopy = async (entry: CalendarEntry) => {
+    // One copy request at a time: without this, a slow reply for an entry
+    // the user already left would land in the modal of the next one.
+    copyAbortRef.current?.abort();
+    const controller = new AbortController();
+    copyAbortRef.current = controller;
     setSelectedEntry(entry);
     setCopyData(null);
     setCopyError(null);
@@ -53,6 +62,7 @@ export default function KerfView({
         method: "POST",
         headers,
         body: JSON.stringify(live ? { kerf, entry } : { kerf, entry, demo: true }),
+        signal: controller.signal,
       });
       if (!res.ok) {
         const body = await res.json().catch(() => ({}));
@@ -62,12 +72,14 @@ export default function KerfView({
       const { copy } = await res.json();
       const parsed = CopySchema.safeParse(copy);
       if (!parsed.success) throw new Error("Malformed copy payload.");
+      if (controller.signal.aborted) return;
       setCopyData(parsed.data);
     } catch (err) {
+      if (controller.signal.aborted) return;
       setCopyData(null);
       setCopyError(err instanceof Error ? err.message : "Copy generation failed.");
     } finally {
-      setCopyLoading(false);
+      if (!controller.signal.aborted) setCopyLoading(false);
     }
   };
 
@@ -82,6 +94,7 @@ export default function KerfView({
           error={copyError}
           onRetry={() => generateCopy(selectedEntry)}
           onClose={() => {
+            copyAbortRef.current?.abort();
             setSelectedEntry(null);
             setCopyError(null);
           }}

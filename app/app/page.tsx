@@ -47,6 +47,8 @@ export default function AppPage() {
   // reset() and on a new run() so a user who clicks "new kerf" mid-stream
   // doesn't get the previous kerf landing in their state seconds later.
   const abortRef = useRef<AbortController | null>(null);
+  // Same for the in-flight /api/copy fetch.
+  const copyAbortRef = useRef<AbortController | null>(null);
 
   useEffect(() => {
     if (stage === "working") {
@@ -66,6 +68,7 @@ export default function AppPage() {
   useEffect(() => {
     return () => {
       abortRef.current?.abort();
+      copyAbortRef.current?.abort();
     };
   }, []);
 
@@ -293,6 +296,11 @@ export default function AppPage() {
 
   const generateCopy = async (entry: CalendarEntry) => {
     if (!kerf) return;
+    // One copy request at a time: without this, a slow reply for an entry
+    // the user already left would land in the modal of the next one.
+    copyAbortRef.current?.abort();
+    const controller = new AbortController();
+    copyAbortRef.current = controller;
     setSelectedEntry(entry);
     setCopyData(null);
     setCopyError(null);
@@ -309,6 +317,7 @@ export default function AppPage() {
         method: "POST",
         headers,
         body: JSON.stringify(live ? { kerf, entry } : { kerf, entry, demo: true }),
+        signal: controller.signal,
       });
       if (!res.ok) {
         const body = await res.json().catch(() => ({}));
@@ -318,18 +327,21 @@ export default function AppPage() {
       const { copy } = await res.json();
       const parsed = CopySchema.safeParse(copy);
       if (!parsed.success) throw new Error("Malformed copy payload.");
+      if (controller.signal.aborted) return;
       setCopyData(parsed.data);
     } catch (err) {
+      if (controller.signal.aborted) return;
       setCopyData(null);
       setCopyError(err instanceof Error ? err.message : "Copy generation failed.");
     } finally {
-      setCopyLoading(false);
+      if (!controller.signal.aborted) setCopyLoading(false);
     }
   };
 
   const reset = () => {
     abortRef.current?.abort();
     abortRef.current = null;
+    copyAbortRef.current?.abort();
     setStage("input");
     setKerf(null);
     setResearchSteps([]);
@@ -421,6 +433,7 @@ export default function AppPage() {
             error={copyError}
             onRetry={() => generateCopy(selectedEntry)}
             onClose={() => {
+              copyAbortRef.current?.abort();
               setSelectedEntry(null);
               setCopyError(null);
             }}

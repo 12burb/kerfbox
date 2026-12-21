@@ -211,7 +211,9 @@ export type ByokResolution =
  * SSRF hygiene for the hosted instance (this URL is fetched SERVER-side):
  *   • http(s) only, and http only for loopback (local Ollama / LM Studio
  *     on a self-host — on Vercel a loopback fetch just fails harmlessly).
- *   • private / link-local IP literals are rejected. A public hostname
+ *   • private / link-local / CGNAT IP literals (including IPv4-mapped
+ *     IPv6 like [::ffff:169.254.169.254]) are rejected, and
+ *     chatCompleteJson never follows redirects. A public hostname
  *     that resolves internally (DNS rebinding) is out of scope for a
  *     free BYOK relay — the response goes only back to the caller who
  *     supplied the URL, and the function runs in an isolated sandbox.
@@ -254,17 +256,38 @@ export function validateBaseUrl(
   return { ok: true, baseUrl: base };
 }
 
+function isPrivateIPv4(host: string): boolean {
+  if (!/^\d{1,3}(\.\d{1,3}){3}$/.test(host)) return false;
+  const [a, b] = host.split(".").map(Number);
+  if (a === 10 || a === 0 || a === 127) return true;
+  if (a === 192 && b === 168) return true;
+  if (a === 172 && b >= 16 && b <= 31) return true;
+  if (a === 169 && b === 254) return true; // cloud metadata lives here
+  if (a === 100 && b >= 64 && b <= 127) return true; // carrier-grade NAT (100.64/10)
+  if (a >= 224) return true; // multicast / reserved / broadcast
+  return false;
+}
+
 function isPrivateHost(host: string): boolean {
-  // IPv4 literals in RFC1918 / link-local / "this network" ranges.
-  if (/^\d{1,3}(\.\d{1,3}){3}$/.test(host)) {
-    const [a, b] = host.split(".").map(Number);
-    if (a === 10 || a === 0) return true;
-    if (a === 192 && b === 168) return true;
-    if (a === 172 && b >= 16 && b <= 31) return true;
-    if (a === 169 && b === 254) return true; // cloud metadata lives here
+  // IPv4 literals in RFC1918 / link-local / CGNAT / "this network" ranges.
+  // (WHATWG URL parsing already normalizes decimal/hex/octal forms such as
+  // https://2852039166/ to dotted-quad, so only this form reaches here.)
+  if (isPrivateIPv4(host)) return true;
+  if (host.includes(":")) {
+    // Unspecified address.
+    if (/^[0:]+$/.test(host)) return true;
+    // IPv4-mapped / IPv4-compatible IPv6 (::ffff:a9fe:a9fe is
+    // 169.254.169.254). The URL parser always emits the hex form.
+    const mapped = host.match(/^::(?:ffff:)?([0-9a-f]{1,4}):([0-9a-f]{1,4})$/i);
+    if (mapped) {
+      const hi = parseInt(mapped[1], 16);
+      const lo = parseInt(mapped[2], 16);
+      const v4 = [hi >> 8, hi & 0xff, lo >> 8, lo & 0xff].join(".");
+      return isPrivateIPv4(v4);
+    }
+    // IPv6 unique-local (fc00::/7) and link-local (fe80::/10).
+    if (/^f[cd][0-9a-f]{2}:/i.test(host) || /^fe[89ab][0-9a-f]:/i.test(host)) return true;
   }
-  // IPv6 unique-local (fc00::/7) and link-local (fe80::/10).
-  if (/^f[cd][0-9a-f]{2}:/i.test(host) || /^fe[89ab][0-9a-f]:/i.test(host)) return true;
   return false;
 }
 
@@ -461,12 +484,24 @@ export async function chatCompleteJson(opts: {
         headers,
         body: JSON.stringify({ model, messages, [tokenParam]: maxTokens }),
         signal,
+        // Never follow redirects: validateBaseUrl vetted only the URL the
+        // caller gave us, and a public endpoint answering 307 → an internal
+        // address would otherwise turn this into an SSRF relay.
+        redirect: "manual",
       });
     } catch (err) {
       if (signal?.aborted) throw err; // caller disconnect — not a provider failure
       throw providerError(
         null,
         `could not reach ${baseUrl} — check the base URL (a localhost URL like Ollama's is only reachable from a self-hosted kerf.box, not the hosted app)`,
+        apiKey
+      );
+    }
+    if (res.status >= 300 && res.status < 400) {
+      await res.body?.cancel().catch(() => {});
+      throw providerError(
+        res.status,
+        "endpoint redirected — set the base URL to the final endpoint (redirects are not followed)",
         apiKey
       );
     }

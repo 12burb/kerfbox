@@ -296,7 +296,8 @@ async function runOpenAICompatStream(
   // 16000, not the Anthropic path's 8000: reasoning models (DeepSeek R1,
   // GPT-5.x, Qwen thinking modes) spend completion tokens thinking before
   // emitting the JSON, and on most compat APIs that budget comes out of
-  // the same cap. Endpoints with smaller limits clamp rather than error.
+  // the same cap. chatCompleteJson retries with the model's own limit when
+  // that is smaller.
   const text = await chatCompleteJson({
     baseUrl: cfg.baseUrl,
     apiKey: cfg.apiKey,

@@ -109,3 +109,38 @@ test("chatCompleteJson redacts a key that straddles the truncation point", async
     (err: Error) => !err.message.includes("sk-sec")
   );
 });
+
+test("chatCompleteJson adapts the output-token parameter to the endpoint", async (t) => {
+  const CALL = { baseUrl: "https://api.example.com/v1", apiKey: null, model: "m", system: "s", user: "u", maxTokens: 16000 };
+  const ok = () => Response.json({ choices: [{ message: { content: "{}" } }] });
+  const bad = (message: string) => Response.json({ error: { message } }, { status: 400 });
+  type Body = { max_tokens?: number; max_completion_tokens?: number };
+  const endpoints: Array<[string, (b: Body) => Response, Body]> = [
+    // Qwen (Model Studio) rejects values above the model's limit.
+    ["range error", (b) => ((b.max_tokens ?? b.max_completion_tokens ?? 0) > 8192 ? bad("<400> InternalError.Algo.InvalidParameter: Range of max_tokens should be [1, 8192]") : ok()), { max_tokens: 8192 }],
+    // Newer OpenAI models only know the new name.
+    ["renamed", (b) => (b.max_tokens ? bad("Unsupported parameter: 'max_tokens' is not supported with this model. Use 'max_completion_tokens' instead.") : ok()), { max_completion_tokens: 16000 }],
+    ["renamed and limited", (b) => (b.max_tokens ? bad("Use 'max_completion_tokens' instead of max_tokens.") : (b.max_completion_tokens ?? 0) > 4096 ? bad("max_completion_tokens is too large: 16000. This model supports at most 4096 completion tokens, whereas you provided 16000.") : ok()), { max_completion_tokens: 4096 }],
+  ];
+  for (const [name, endpoint, expected] of endpoints) {
+    let last: Body = {};
+    t.mock.method(globalThis, "fetch", async (_url: string, init: RequestInit) => {
+      const { max_tokens, max_completion_tokens } = JSON.parse(String(init.body)) as Body;
+      last = max_tokens ? { max_tokens } : { max_completion_tokens };
+      return endpoint(last);
+    });
+    assert.equal(await chatCompleteJson(CALL), "{}", name);
+    assert.deepEqual(last, expected, name);
+  }
+});
+
+test("chatCompleteJson gives up when the endpoint keeps rejecting the token limit", async (t) => {
+  const fetchMock = t.mock.method(globalThis, "fetch", async () =>
+    Response.json({ error: { message: "max_tokens too large, limit 8192" } }, { status: 400 })
+  );
+  await assert.rejects(
+    chatCompleteJson({ baseUrl: "https://api.example.com/v1", apiKey: null, model: "m", system: "s", user: "u", maxTokens: 16000 }),
+    /Provider error \(HTTP 400\): max_tokens too large/
+  );
+  assert.ok(fetchMock.mock.callCount() <= 4);
+});

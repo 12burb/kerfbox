@@ -448,15 +448,30 @@ function extractErrorDetail(bodyText: string): string {
 }
 
 /**
+ * The model's output limit as named in a "max_tokens is too large" error:
+ * the largest number below what we asked for. The 1024 floor skips status
+ * codes, version numbers and the "1" of a "[1, 8192]" range.
+ */
+function outputLimitFromError(text: string, requested: number): number | null {
+  const candidates = (extractErrorDetail(text).match(/\d+/g) ?? [])
+    .map(Number)
+    .filter((n) => n >= 1024 && n < requested);
+  return candidates.length > 0 ? Math.max(...candidates) : null;
+}
+
+/**
  * One non-streaming chat completion against an OpenAI-compatible endpoint.
  * Returns the assistant message text (which the caller JSON-extracts —
  * same contract as the Anthropic path).
  *
- * No SDK, no streaming, no retries beyond one parameter-compat retry:
- * newer OpenAI models reject `max_tokens` in favor of
- * `max_completion_tokens`, while many compat servers only know the old
- * name — we send the old name first (widest support) and switch once if
- * the endpoint tells us to.
+ * No SDK, no streaming, no retries beyond fixing the output-token
+ * parameter when the endpoint rejects it with a 400 (nothing is billed):
+ *   • newer OpenAI models reject `max_tokens` in favor of
+ *     `max_completion_tokens`, while many compat servers only know the old
+ *     name — we send the old name first (widest support) and switch once.
+ *   • several providers reject a value above the model's own limit instead
+ *     of clamping it (Qwen: "Range of max_tokens should be [1, 8192]") —
+ *     we retry once with the limit the error names.
  */
 export async function chatCompleteJson(opts: {
   baseUrl: string;
@@ -477,13 +492,13 @@ export async function chatCompleteJson(opts: {
     { role: "user", content: user },
   ];
 
-  const attempt = async (tokenParam: "max_tokens" | "max_completion_tokens") => {
+  const attempt = async (tokenParam: "max_tokens" | "max_completion_tokens", tokens: number) => {
     let res: Response;
     try {
       res = await fetch(url, {
         method: "POST",
         headers,
-        body: JSON.stringify({ model, messages, [tokenParam]: maxTokens }),
+        body: JSON.stringify({ model, messages, [tokenParam]: tokens }),
         signal,
         // Never follow redirects: validateBaseUrl vetted only the URL the
         // caller gave us, and a public endpoint answering 307 → an internal
@@ -509,14 +524,22 @@ export async function chatCompleteJson(opts: {
     return res;
   };
 
-  let res = await attempt("max_tokens");
-  if (res.status === 400) {
+  let tokenParam: "max_tokens" | "max_completion_tokens" = "max_tokens";
+  let tokens = maxTokens;
+  let res = await attempt(tokenParam, tokens);
+  while (res.status === 400) {
     const text = await res.text().catch(() => "");
-    if (/max_tokens|max_completion_tokens/i.test(text)) {
-      res = await attempt("max_completion_tokens");
+    const limit = tokens === maxTokens ? outputLimitFromError(text, maxTokens) : null;
+    if (/max_completion_tokens/i.test(text) && tokenParam === "max_tokens") {
+      tokenParam = "max_completion_tokens";
+    } else if (/max_tokens|max_completion_tokens/i.test(text) && limit !== null) {
+      tokens = limit;
+    } else if (/max_tokens/i.test(text) && tokenParam === "max_tokens") {
+      tokenParam = "max_completion_tokens";
     } else {
       throw providerError(400, extractErrorDetail(text), apiKey);
     }
+    res = await attempt(tokenParam, tokens);
   }
   if (!res.ok) {
     const text = await res.text().catch(() => "");

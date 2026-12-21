@@ -608,8 +608,18 @@ export async function chatCompleteJson(opts: {
   // but some gateways emit OpenAI's content-parts array — handle both.
   const choice =
     json && typeof json === "object"
-      ? (json as { choices?: Array<{ message?: { content?: unknown } }> }).choices?.[0]
+      ? (json as { choices?: Array<{ finish_reason?: unknown; message?: { content?: unknown } }> })
+          .choices?.[0]
       : undefined;
+  // Cut off mid-answer (or mid-reasoning): what we have can't be a whole
+  // JSON object, and "not valid JSON" would hide the actual fix.
+  if (choice?.finish_reason === "length") {
+    throw providerError(
+      null,
+      "the model hit its output-token limit before finishing — retry, or pick a model with a larger limit or less reasoning",
+      apiKey
+    );
+  }
   const content = choice?.message?.content;
   if (typeof content === "string" && content.length > 0) return content;
   if (Array.isArray(content)) {

@@ -195,3 +195,15 @@ test("a preset's reasoning effort goes only with its own default model", async (
   assert.equal(bodies[0].reasoning_effort, "none");
   assert.ok(!("reasoning_effort" in bodies[1]));
 });
+
+test("chatCompleteJson says when the output was cut off", async (t) => {
+  for (const content of ["", '{"half":']) {
+    t.mock.method(globalThis, "fetch", async () =>
+      Response.json({ choices: [{ finish_reason: "length", message: { content } }] })
+    );
+    await assert.rejects(
+      chatCompleteJson({ baseUrl: "https://api.example.com/v1", apiKey: null, model: "m", system: "s", user: "u", maxTokens: 10 }),
+      /Provider error: the model hit its output-token limit/
+    );
+  }
+});

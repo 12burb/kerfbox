@@ -79,6 +79,7 @@ Open [http://localhost:3000](http://localhost:3000).
 | `pnpm dev` | Start the Next.js dev server on port 3000. |
 | `pnpm build` | Production build (includes the TypeScript type check). |
 | `pnpm start` | Serve the production build. |
+| `pnpm typecheck` | TypeScript type check only (`tsc --noEmit`), without a full build. |
 
 There are no required secrets — kerf.box is account-free, so it boots with
 nothing configured. With no server key it serves demo content (callers bring

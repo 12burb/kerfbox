@@ -71,3 +71,6 @@ jobs:
 
       - name: Smoke test the CLI entry point
         run: node --check dist/index.js
+
+      - name: Test
+        run: npm test

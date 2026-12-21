@@ -7,7 +7,9 @@
  * fences. The naive `replace(/```json|```/g)` + JSON.parse pipeline used
  * to break on any of those edge cases.
  *
- * Approach: brace-count to find the first balanced top-level object.
+ * Approach: brace-count to find the first balanced top-level object that
+ * parses (falling back to the first balanced one, so callers still get a
+ * parse error rather than "nothing found").
  * Fences and prose are inert to the scanner (backticks are not braces),
  * so no pre-stripping — an earlier global fence-strip regex corrupted
  * legitimate backticks INSIDE string values (a caption containing a
@@ -20,6 +22,7 @@
  * JSON.parse and risking a less informative TypeError.
  */
 export function extractJsonObject(s: string): string | null {
+  let first: string | null = null;
   let depth = 0;
   let start = -1;
   let inStr = false;
@@ -32,21 +35,30 @@ export function extractJsonObject(s: string): string | null {
       else if (ch === '"') inStr = false;
       continue;
     }
-    if (ch === '"') {
-      inStr = true;
-      continue;
-    }
     if (ch === "{") {
       if (depth === 0) start = i;
       depth++;
+    } else if (depth === 0) {
+      // Prose between objects: a lone quote (6" pipe) or a stray "}" there
+      // must not affect the scan.
+      continue;
+    } else if (ch === '"') {
+      inStr = true;
     } else if (ch === "}") {
       depth--;
-      if (depth === 0 && start !== -1) {
-        return s.slice(start, i + 1);
+      if (depth === 0) {
+        const candidate = s.slice(start, i + 1);
+        first ??= candidate;
+        try {
+          JSON.parse(candidate);
+          return candidate;
+        } catch {
+          // Braces in prose, like "{brand}" — keep looking.
+        }
       }
     }
   }
-  return null;
+  return first;
 }
 
 /**

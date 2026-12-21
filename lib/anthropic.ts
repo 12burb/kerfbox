@@ -89,7 +89,13 @@ export function anthropicByokError(err: unknown, apiKey: string): Error | null {
  * If a model name disappears (Anthropic deprecation window), override
  * via env: KERFBOX_STRATEGY_MODEL / KERFBOX_COPY_MODEL.
  */
+//
+// claude-sonnet-4-20250514 (the previous default) was retired by Anthropic
+// on 2026-06-15, so every live run without an override failed. Sonnet 4.6
+// is the closest drop-in: it accepts the same web_search_20250305 tool and,
+// with `thinking` omitted, runs without extended thinking, so the 8000-token
+// output budget behaves as before.
 export const STRATEGY_MODEL =
-  process.env.KERFBOX_STRATEGY_MODEL || "claude-sonnet-4-20250514";
+  process.env.KERFBOX_STRATEGY_MODEL || "claude-sonnet-4-6";
 export const COPY_MODEL =
   process.env.KERFBOX_COPY_MODEL || "claude-haiku-4-5";

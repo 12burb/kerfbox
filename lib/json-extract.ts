@@ -48,3 +48,20 @@ export function extractJsonObject(s: string): string | null {
   }
   return null;
 }
+
+/**
+ * The model's answer: all text after the last tool block, joined.
+ *
+ * With web_search on, citations are always enabled and the API splits the
+ * answer into a new text block at every cited span, so one JSON object can
+ * arrive in many pieces. Reading only the last block yields a fragment.
+ * Text before the last tool block is narration ("I'll search for...").
+ */
+export function answerText(blocks: ReadonlyArray<{ type: string; text?: string }>): string {
+  let text = "";
+  for (const b of blocks) {
+    if (b.type === "text") text += b.text ?? "";
+    else if (b.type === "server_tool_use" || b.type.endsWith("_tool_result")) text = "";
+  }
+  return text;
+}

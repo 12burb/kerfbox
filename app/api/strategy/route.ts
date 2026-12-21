@@ -18,7 +18,7 @@ import { buildKerfMessages } from "@/lib/prompts";
 import { DEMO_KERF } from "@/lib/demo";
 import { enforceBodyLimit, readJsonBodyWithLimit, sanitizeForLog } from "@/lib/api-auth";
 import { checkRateLimit, rateLimitKey } from "@/lib/rate-limit";
-import { extractJsonObject } from "@/lib/json-extract";
+import { answerText, extractJsonObject } from "@/lib/json-extract";
 
 export const runtime = "nodejs";
 // Live web-search + Sonnet synthesis can occasionally exceed 60s on slow
@@ -172,6 +172,9 @@ function parseKerfFromText(finalText: string): Kerf {
   return validated.data;
 }
 
+/** Cap on continuing a paused web-search turn, so a run can't loop forever. */
+const MAX_PAUSE_RESUMES = 5;
+
 async function runAnthropicStream(
   url: string,
   audience: string,
@@ -191,60 +194,79 @@ async function runAnthropicStream(
   // input cost for the next 5 minutes. Cache lookup is keyed on the full
   // prefix, so callers hitting the same instance back-to-back (the common
   // case: a user iterating on /app) get the discount automatically.
-  const stream = client.messages.stream(
-    {
-      model: modelOverride ?? STRATEGY_MODEL,
-      // 8000 leaves headroom for: 7-day calendar × ~600 tokens, 3 concepts ×
-      // ~250, cluster_map + wedge + signals with citations. 4000 was hitting
-      // the cap occasionally on rich brands and clipping the last calendar
-      // entries, which then failed KerfSchema's `.length(7)` check.
-      max_tokens: 8000,
-      system: [
-        { type: "text", text: system, cache_control: { type: "ephemeral" } },
-      ] as unknown as Anthropic.TextBlockParam[],
-      tools: [
-        { type: "web_search_20250305", name: "web_search" },
-      ] as unknown as Anthropic.Tool[],
-      messages: [{ role: "user", content: user }],
-    },
-    // Tied to the response stream's cancel(): when the client disconnects,
-    // this aborts the Anthropic call instead of letting inference run to
-    // completion against the caller's key (BYOK: abandoned run = their bill).
-    { signal }
-  );
+  const messages: Anthropic.MessageParam[] = [{ role: "user", content: user }];
+  // Every content block of the turn, across pause_turn resumes.
+  const blocks: Anthropic.ContentBlock[] = [];
+  let stopReason: Anthropic.Message["stop_reason"] = null;
 
-  for await (const event of stream) {
-    if (event.type === "content_block_start") {
-      const block = (event as { content_block: { type: string; name?: string } }).content_block;
-      if (block.type === "server_tool_use" && block.name === "web_search") {
-        currentLabel = "Searching the web";
-        send({ type: "step", label: currentLabel, status: "running" });
-      } else if (block.type === "web_search_tool_result") {
-        if (currentLabel) {
-          send({ type: "step", label: currentLabel, status: "done" });
+  for (let resumes = 0; ; resumes++) {
+    const stream = client.messages.stream(
+      {
+        model: modelOverride ?? STRATEGY_MODEL,
+        // 8000 leaves headroom for: 7-day calendar × ~600 tokens, 3 concepts ×
+        // ~250, cluster_map + wedge + signals with citations. 4000 was hitting
+        // the cap occasionally on rich brands and clipping the last calendar
+        // entries, which then failed KerfSchema's `.length(7)` check.
+        max_tokens: 8000,
+        system: [
+          { type: "text", text: system, cache_control: { type: "ephemeral" } },
+        ] as unknown as Anthropic.TextBlockParam[],
+        tools: [
+          { type: "web_search_20250305", name: "web_search" },
+        ] as unknown as Anthropic.Tool[],
+        messages,
+      },
+      // Tied to the response stream's cancel(): when the client disconnects,
+      // this aborts the Anthropic call instead of letting inference run to
+      // completion against the caller's key (BYOK: abandoned run = their bill).
+      { signal }
+    );
+
+    for await (const event of stream) {
+      if (event.type === "content_block_start") {
+        const block = (event as { content_block: { type: string; name?: string } }).content_block;
+        if (block.type === "server_tool_use" && block.name === "web_search") {
+          currentLabel = "Searching the web";
+          send({ type: "step", label: currentLabel, status: "running" });
+        } else if (block.type === "web_search_tool_result") {
+          if (currentLabel) {
+            send({ type: "step", label: currentLabel, status: "done" });
+          }
+          currentLabel = "Reading results";
+          send({ type: "step", label: currentLabel, status: "running" });
+        } else if (block.type === "text" && currentLabel !== "Cutting the kerf") {
+          // One step per answer: cited text arrives as many text blocks.
+          if (currentLabel) {
+            send({ type: "step", label: currentLabel, status: "done" });
+          }
+          currentLabel = "Cutting the kerf";
+          send({ type: "step", label: currentLabel, status: "running" });
         }
-        currentLabel = "Reading results";
-        send({ type: "step", label: currentLabel, status: "running" });
-      } else if (block.type === "text") {
-        if (currentLabel) {
-          send({ type: "step", label: currentLabel, status: "done" });
-          currentLabel = null;
-        }
-        send({ type: "step", label: "Cutting the kerf", status: "running" });
-        currentLabel = "Cutting the kerf";
       }
     }
+
+    const message = await stream.finalMessage();
+    blocks.push(...message.content);
+    stopReason = message.stop_reason;
+    // A long web-search turn can come back paused: send the paused assistant
+    // message back unchanged and the API picks up where it left off.
+    if (stopReason !== "pause_turn" || resumes >= MAX_PAUSE_RESUMES) break;
+    messages.push({
+      role: "assistant",
+      content: message.content as unknown as Anthropic.ContentBlockParam[],
+    });
   }
 
-  const final = await stream.finalMessage();
   if (currentLabel) {
     send({ type: "step", label: currentLabel, status: "done" });
   }
 
-  const textBlocks = final.content.filter(
-    (b): b is Extract<typeof b, { type: "text" }> => b.type === "text"
-  );
-  const finalText = textBlocks[textBlocks.length - 1]?.text ?? "";
+  const finalText = answerText(blocks);
+  if (stopReason === "max_tokens" && !extractJsonObject(finalText)) {
+    throw new Error(
+      "Model did not return valid JSON: its output was cut off at the token limit. Retry, or pick another model."
+    );
+  }
   send({ type: "kerf", kerf: parseKerfFromText(finalText) });
 }
 

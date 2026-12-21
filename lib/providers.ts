@@ -414,14 +414,15 @@ export function resolveByok(req: Request): ByokResolution {
 export const PROVIDER_ERROR_PREFIX = "Provider error";
 
 export function providerError(status: number | null, detail: string, apiKey: string | null): Error {
-  let msg = detail
+  // A provider echoing the key back in an error would otherwise transit
+  // to the client and our logs. Redact before truncating, or a key that
+  // straddles the cut would leak its first characters.
+  let msg = apiKey ? detail.split(apiKey).join("[REDACTED]") : detail;
+  msg = msg
     .replace(/[\r\n\t]+/g, " ")
     // eslint-disable-next-line no-control-regex
     .replace(/[\x00-\x1f\x7f]/g, "")
     .slice(0, 200);
-  // A provider echoing the key back in an error would otherwise transit
-  // to the client and our logs. Never seen in practice; cheap to prevent.
-  if (apiKey) msg = msg.split(apiKey).join("[REDACTED]");
   const statusPart = status === null ? "" : ` (HTTP ${status})`;
   return new Error(`${PROVIDER_ERROR_PREFIX}${statusPart}: ${msg}`);
 }

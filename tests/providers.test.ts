@@ -99,3 +99,13 @@ test("chatCompleteJson redacts an echoed key from provider errors", async (t) =>
     (err: Error) => err.message.includes("[REDACTED]") && !err.message.includes("sk-secret-value")
   );
 });
+
+test("chatCompleteJson redacts a key that straddles the truncation point", async (t) => {
+  t.mock.method(globalThis, "fetch", async () =>
+    new Response(JSON.stringify({ error: { message: "x".repeat(190) + " sk-secret-value" } }), { status: 401 })
+  );
+  await assert.rejects(
+    chatCompleteJson({ baseUrl: "https://api.example.com/v1", apiKey: "sk-secret-value", model: "m", system: "s", user: "u", maxTokens: 10 }),
+    (err: Error) => !err.message.includes("sk-sec")
+  );
+});

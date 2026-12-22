@@ -451,7 +451,7 @@ export function buildGuidedKerf(input: unknown): GuidedResult {
         "A comparison lets people decide, so you never have to say you're better."),
       day(2, "Wed", "Morning", "c3", `Show this proof: ${proof[0]}.`, "It backs up your main claim."),
       day(3, "Thu", "Evening", "c1",
-        `${ASK} ${audience} how they ${problem} today. Save the exact words of every answer.`,
+        `${ASK} ${audience} how they manage to ${problem} at the moment. Save the exact words of every answer.`,
         "Their words will be better than anything you'd write alone."),
       day(4, "Fri", "Midday", "c2",
         `Show ${name} being used from start to finish, with nothing cut out.`,

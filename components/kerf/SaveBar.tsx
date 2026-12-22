@@ -47,14 +47,14 @@ export default function SaveBar({ state, onSave, kerf, meta }: Props) {
           className="mono text-[10px] uppercase tracking-widest mb-1"
           style={{ color: ACCENT }}
         >
-          ⎯ archive
+          ⎯ keep it
         </div>
         <div className="text-sm" style={{ color: MUTED }}>
           {state === "saved"
-            ? "Saved to this browser. Find it in your archive — or export to keep a copy."
+            ? "Saved in this browser, under Saved plans. Export it to keep a copy anywhere else."
             : state === "error"
-            ? "Couldn't save to this browser. Export the JSON to keep it instead."
-            : "Save this Kerf to your browser, or export it to share."}
+            ? "This browser wouldn't save it. Export the file to keep it instead."
+            : "Save this plan in your browser, or export it to share."}
         </div>
       </div>
       <div className="flex flex-wrap items-center gap-2">
@@ -62,7 +62,7 @@ export default function SaveBar({ state, onSave, kerf, meta }: Props) {
           onClick={onCopyJson}
           className={baseBtn + " border"}
           style={{ borderColor: ACCENT_DIM, color: copied ? ACCENT : MUTED }}
-          aria-label="copy kerf as JSON"
+          aria-label="copy json: the plan as JSON"
         >
           {copied ? <Check size={12} /> : <Clipboard size={12} />}
           <span>{copied ? "copied" : "copy json"}</span>
@@ -71,7 +71,7 @@ export default function SaveBar({ state, onSave, kerf, meta }: Props) {
           onClick={() => downloadKerfJson(kerf, meta)}
           className={baseBtn + " border"}
           style={{ borderColor: ACCENT_DIM, color: MUTED }}
-          aria-label="export kerf as JSON"
+          aria-label="export .json: the plan as a file"
         >
           <Download size={12} />
           <span>export .json</span>
@@ -92,7 +92,7 @@ export default function SaveBar({ state, onSave, kerf, meta }: Props) {
             ? "saved ✓"
             : state === "error"
             ? "retry save"
-            : "save kerf →"}
+            : "save plan"}
         </button>
       </div>
     </div>

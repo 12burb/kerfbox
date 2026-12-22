@@ -302,7 +302,7 @@ function Field({
 }) {
   const id = `guided-${q.field}`;
   const rival = draft.hardest_rival || "They";
-  const starts = q.starts?.replace("{name}", draft.name.trim() || "we").replace("{rival}", rival);
+  const starts = q.starts?.replace("{name}", draft.name.trim() || "It").replace("{rival}", rival);
   const label = (
     <>
       {q.question}
@@ -377,7 +377,8 @@ function Field({
 
   const value = draft[q.field as Exclude<GuidedField, "platforms">];
   const isList = q.type === "list";
-  const tall = isList || q.max > 200;
+  // Anything longer than a few words wraps, so a phone shows the whole answer.
+  const tall = isList || q.max >= 100;
   const shared = {
     id,
     value,
@@ -399,7 +400,14 @@ function Field({
       {tall ? (
         <textarea
           {...shared}
-          rows={isList ? 4 : 3}
+          rows={isList ? 4 : q.max > 200 ? 5 : 2}
+          onKeyDown={(e) => {
+            // These answers are one sentence, so Enter moves on as it would in a one-line box.
+            if (!isList && e.key === "Enter" && !e.nativeEvent.isComposing) {
+              e.preventDefault();
+              e.currentTarget.form?.requestSubmit();
+            }
+          }}
           onChange={(e) => onChange(e.target.value)}
         />
       ) : (

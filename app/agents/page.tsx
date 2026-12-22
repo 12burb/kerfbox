@@ -28,7 +28,7 @@ export default function AgentsPage() {
       <PageTitle title="Give kerf.box to your AI agent">
         <p>
           Your agent can use everything here without you opening the site again. It&rsquo;s free, with no key and no
-          sign-in, and nothing you send is stored.
+          sign-in, and kerf.box doesn&rsquo;t store what your agent sends.
         </p>
       </PageTitle>
 

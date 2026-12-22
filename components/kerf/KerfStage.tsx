@@ -112,7 +112,7 @@ export default function KerfStage({
             onClick={copyClaim}
             className="mono text-[10px] uppercase tracking-widest px-3 py-2 border flex items-center gap-1.5 transition-colors"
             style={{ borderColor: ACCENT_DIM, color: copiedClaim ? ACCENT : MUTED }}
-            aria-label="copy wedge claim"
+            aria-label="copy claim: your one line"
           >
             {copiedClaim ? <Check size={12} /> : <CopyIcon size={12} />}
             <span>{copiedClaim ? "copied" : "copy claim"}</span>
@@ -121,7 +121,7 @@ export default function KerfStage({
             onClick={exportMarkdown}
             className="mono text-[10px] uppercase tracking-widest px-3 py-2 flex items-center gap-1.5"
             style={{ background: ACCENT, color: "#000", fontWeight: 600 }}
-            aria-label="export kerf as markdown"
+            aria-label="export .md: the plan as a Markdown file"
           >
             <Download size={12} />
             <span>export .md</span>
@@ -322,7 +322,7 @@ export default function KerfStage({
           style={{ borderBottom: `1px solid ${ACCENT_DIM}` }}
         >
           <h4 className="mono text-xs uppercase tracking-widest" style={{ color: ACCENT }}>
-            ⎯ 05 / Three ideas
+            ⎯ {kerf.signals.length > 0 ? "05" : "04"} / Three ideas
           </h4>
           <span className="mono text-[10px]" style={{ color: MUTED }}>
             each one shows your difference
@@ -374,7 +374,7 @@ export default function KerfStage({
           style={{ borderBottom: `1px solid ${ACCENT_DIM}` }}
         >
           <h4 className="mono text-xs uppercase tracking-widest" style={{ color: ACCENT }}>
-            ⎯ 06 / 7-day plan
+            ⎯ {kerf.signals.length > 0 ? "06" : "05"} / 7-day plan
           </h4>
           <span className="mono text-[10px]" style={{ color: MUTED }}>
             {interactive ? (meta?.guided ? "pick a day for a first draft" : "pick a day to write the post") : "seven days"}

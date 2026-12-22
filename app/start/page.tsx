@@ -45,7 +45,7 @@ export default function StartPage() {
         <ol className="list-decimal pl-6 space-y-3 text-base" style={{ color: BODY }}>
           {GUIDED_QUESTIONS.map((q) => (
             <li key={q.field}>
-              <span style={{ color: INK }}>{q.question}</span> {q.hint}
+              <span style={{ color: INK }}>{q.question}</span> {!q.required && "(optional)"} {q.hint}
             </li>
           ))}
         </ol>

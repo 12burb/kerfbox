@@ -80,6 +80,7 @@ Open [http://localhost:3000](http://localhost:3000).
 | `pnpm build` | Production build (includes the TypeScript type check). |
 | `pnpm start` | Serve the production build. |
 | `pnpm typecheck` | TypeScript type check only (`tsc --noEmit`), without a full build. |
+| `pnpm test` | Unit tests (`node --test`; needs Node 22.18+). |
 
 There are no required secrets — kerf.box is account-free, so it boots with
 nothing configured. With no server key it serves demo content (callers bring
@@ -202,8 +203,9 @@ Deployed on Vercel. Production alias is pinned to `kerfbox.vercel.app` in
 
 [`.github/workflows/ci.yml`](.github/workflows/ci.yml) runs on every push and
 pull request: it installs with `pnpm install --frozen-lockfile` and runs
-`pnpm build` for the web app, then runs `npm ci` and the TypeScript build for
-`packages/mcp` and checks that the committed `dist/` matches the source.
+`pnpm test` and `pnpm build` for the web app, then runs `npm ci`, the TypeScript
+build and `npm test` for `packages/mcp` and checks that the committed `dist/`
+matches the source.
 
 ---
 

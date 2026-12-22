@@ -165,7 +165,8 @@ locally (`git clone` + `pnpm dev`) and point `KERFBOX_BASE_URL` at
 `http://localhost:3000`.
 
 > Legacy `KERFBOX_BYOK_ANTHROPIC_KEY` (≤0.2) and bare `ANTHROPIC_API_KEY`
-> are still honored as Anthropic keys; the latter emits a stderr warning.
+> are still honored as Anthropic keys when the provider is `anthropic`, and
+> ignored otherwise; the latter emits a stderr warning.
 > Migrate to `KERFBOX_BYOK_API_KEY`.
 
 ---
@@ -176,7 +177,7 @@ locally (`git clone` + `pnpm dev`) and point `KERFBOX_BASE_URL` at
 | ---------------------------- | -------- | -------------------------------------------------------------------------------------------------------------- |
 | `KERFBOX_BYOK_API_KEY`       | no\*     | Your AI provider key (BYOK). Required for live inference on keyed providers; omit for demo.                     |
 | `KERFBOX_BYOK_PROVIDER`      | no       | `anthropic` (default), `openai`, `gemini`, `kimi`, `qwen`, `deepseek`, `groq`, `openrouter`, `ollama`, `custom`. |
-| `KERFBOX_BYOK_MODEL`         | no       | Model override (e.g. `gpt-5.1-mini`). Defaults to the provider's preset.                                        |
+| `KERFBOX_BYOK_MODEL`         | no       | Model override (e.g. `gpt-5.6-terra`). Defaults to the provider's preset.                                       |
 | `KERFBOX_BYOK_BASE_URL`      | no       | OpenAI-compatible endpoint URL. Required for `custom`; optional override for `ollama`.                          |
 | `KERFBOX_BASE_URL`           | no       | Override the API base (default: https://kerfbox.vercel.app).                                                     |
 | `KERFBOX_BYOK_ANTHROPIC_KEY` | no       | Legacy (≤0.2) Anthropic key name — still honored.                                                                |

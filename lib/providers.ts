@@ -59,6 +59,11 @@ export type ProviderPreset = {
    * points, not gospel.
    */
   defaultModel: string | null;
+  /**
+   * `reasoning_effort` to send with defaultModel. Not sent when the caller
+   * picks their own model or endpoint, which may not accept it.
+   */
+  defaultReasoningEffort?: string;
   /** Where a user creates a key. null when there's no key portal (custom). */
   keyUrl: string | null;
   /** Placeholder showing what the key looks like. */
@@ -98,7 +103,7 @@ export const PROVIDERS: Record<ProviderId, ProviderPreset> = {
     label: "Google Gemini",
     kind: "openai-compatible",
     baseUrl: "https://generativelanguage.googleapis.com/v1beta/openai",
-    defaultModel: "gemini-2.5-flash",
+    defaultModel: "gemini-3.8-flash",
     keyUrl: "https://aistudio.google.com/apikey",
     keyHint: "AIza...",
   },
@@ -107,7 +112,10 @@ export const PROVIDERS: Record<ProviderId, ProviderPreset> = {
     label: "Kimi (Moonshot AI)",
     kind: "openai-compatible",
     baseUrl: "https://api.moonshot.ai/v1",
-    defaultModel: "kimi-latest",
+    defaultModel: "kimi-k3.1-pro",
+    // K3 models always think, at "max" unless told otherwise — far past our
+    // output budget and request time for one kerf.
+    defaultReasoningEffort: "low",
     keyUrl: "https://platform.moonshot.ai/console/api-keys",
     keyHint: "sk-...",
   },
@@ -126,7 +134,9 @@ export const PROVIDERS: Record<ProviderId, ProviderPreset> = {
     label: "DeepSeek",
     kind: "openai-compatible",
     baseUrl: "https://api.deepseek.com/v1",
-    defaultModel: "deepseek-chat",
+    defaultModel: "deepseek-flash",
+    // Non-thinking, which is what the retired "deepseek-chat" name meant.
+    defaultReasoningEffort: "none",
     keyUrl: "https://platform.deepseek.com/api_keys",
     keyHint: "sk-...",
   },
@@ -135,7 +145,7 @@ export const PROVIDERS: Record<ProviderId, ProviderPreset> = {
     label: "Groq",
     kind: "openai-compatible",
     baseUrl: "https://api.groq.com/openai/v1",
-    defaultModel: "llama-3.3-70b-versatile",
+    defaultModel: "openai/gpt-oss-120b",
     keyUrl: "https://console.groq.com/keys",
     keyHint: "gsk_...",
   },
@@ -199,6 +209,7 @@ export type ByokConfig =
       baseUrl: string;
       apiKey: string | null;
       model: string;
+      reasoningEffort: string | null;
     };
 
 export type ByokResolution =
@@ -396,6 +407,10 @@ export function resolveByok(req: Request): ByokResolution {
       baseUrl,
       apiKey: apiKey || null,
       model: resolvedModel,
+      reasoningEffort:
+        resolvedModel === preset.defaultModel && baseUrl === preset.baseUrl
+          ? preset.defaultReasoningEffort ?? null
+          : null,
     },
   };
 }
@@ -414,14 +429,15 @@ export function resolveByok(req: Request): ByokResolution {
 export const PROVIDER_ERROR_PREFIX = "Provider error";
 
 export function providerError(status: number | null, detail: string, apiKey: string | null): Error {
-  let msg = detail
+  // A provider echoing the key back in an error would otherwise transit
+  // to the client and our logs. Redact before truncating, or a key that
+  // straddles the cut would leak its first characters.
+  let msg = apiKey ? detail.split(apiKey).join("[REDACTED]") : detail;
+  msg = msg
     .replace(/[\r\n\t]+/g, " ")
     // eslint-disable-next-line no-control-regex
     .replace(/[\x00-\x1f\x7f]/g, "")
     .slice(0, 200);
-  // A provider echoing the key back in an error would otherwise transit
-  // to the client and our logs. Never seen in practice; cheap to prevent.
-  if (apiKey) msg = msg.split(apiKey).join("[REDACTED]");
   const statusPart = status === null ? "" : ` (HTTP ${status})`;
   return new Error(`${PROVIDER_ERROR_PREFIX}${statusPart}: ${msg}`);
 }
@@ -447,15 +463,59 @@ function extractErrorDetail(bodyText: string): string {
 }
 
 /**
+ * Most we will buffer from a provider. A full kerf is ~30 KB; the rest is
+ * headroom for reasoning text that some gateways include.
+ */
+const MAX_RESPONSE_BYTES = 4_000_000;
+
+/**
+ * Read a response body as text, giving up past MAX_RESPONSE_BYTES. The
+ * endpoint is caller-supplied, and one function instance serves many
+ * callers: an endless body must not be able to exhaust its memory.
+ */
+async function readTextCapped(res: Response, apiKey: string | null): Promise<string> {
+  if (!res.body) return "";
+  const reader = res.body.getReader();
+  const decoder = new TextDecoder();
+  let text = "";
+  let received = 0;
+  while (true) {
+    const { value, done } = await reader.read();
+    if (done) return text + decoder.decode();
+    received += value.byteLength;
+    if (received > MAX_RESPONSE_BYTES) {
+      await reader.cancel().catch(() => {});
+      throw providerError(null, "endpoint sent too large a response", apiKey);
+    }
+    text += decoder.decode(value, { stream: true });
+  }
+}
+
+/**
+ * The model's output limit as named in a "max_tokens is too large" error:
+ * the largest number below what we asked for. The 1024 floor skips status
+ * codes, version numbers and the "1" of a "[1, 8192]" range.
+ */
+function outputLimitFromError(text: string, requested: number): number | null {
+  const candidates = (extractErrorDetail(text).match(/\d+/g) ?? [])
+    .map(Number)
+    .filter((n) => n >= 1024 && n < requested);
+  return candidates.length > 0 ? Math.max(...candidates) : null;
+}
+
+/**
  * One non-streaming chat completion against an OpenAI-compatible endpoint.
  * Returns the assistant message text (which the caller JSON-extracts —
  * same contract as the Anthropic path).
  *
- * No SDK, no streaming, no retries beyond one parameter-compat retry:
- * newer OpenAI models reject `max_tokens` in favor of
- * `max_completion_tokens`, while many compat servers only know the old
- * name — we send the old name first (widest support) and switch once if
- * the endpoint tells us to.
+ * No SDK, no streaming, no retries beyond fixing the output-token
+ * parameter when the endpoint rejects it with a 400 (nothing is billed):
+ *   • newer OpenAI models reject `max_tokens` in favor of
+ *     `max_completion_tokens`, while many compat servers only know the old
+ *     name — we send the old name first (widest support) and switch once.
+ *   • several providers reject a value above the model's own limit instead
+ *     of clamping it (Qwen: "Range of max_tokens should be [1, 8192]") —
+ *     we retry once with the limit the error names.
  */
 export async function chatCompleteJson(opts: {
   baseUrl: string;
@@ -464,9 +524,10 @@ export async function chatCompleteJson(opts: {
   system: string;
   user: string;
   maxTokens: number;
+  reasoningEffort?: string | null;
   signal?: AbortSignal;
 }): Promise<string> {
-  const { baseUrl, apiKey, model, system, user, maxTokens, signal } = opts;
+  const { baseUrl, apiKey, model, system, user, maxTokens, reasoningEffort, signal } = opts;
   const url = `${baseUrl}/chat/completions`;
   const headers: Record<string, string> = { "Content-Type": "application/json" };
   if (apiKey) headers.Authorization = `Bearer ${apiKey}`;
@@ -476,13 +537,18 @@ export async function chatCompleteJson(opts: {
     { role: "user", content: user },
   ];
 
-  const attempt = async (tokenParam: "max_tokens" | "max_completion_tokens") => {
+  const attempt = async (tokenParam: "max_tokens" | "max_completion_tokens", tokens: number) => {
     let res: Response;
     try {
       res = await fetch(url, {
         method: "POST",
         headers,
-        body: JSON.stringify({ model, messages, [tokenParam]: maxTokens }),
+        body: JSON.stringify({
+          model,
+          messages,
+          [tokenParam]: tokens,
+          ...(reasoningEffort ? { reasoning_effort: reasoningEffort } : {}),
+        }),
         signal,
         // Never follow redirects: validateBaseUrl vetted only the URL the
         // caller gave us, and a public endpoint answering 307 → an internal
@@ -508,23 +574,32 @@ export async function chatCompleteJson(opts: {
     return res;
   };
 
-  let res = await attempt("max_tokens");
-  if (res.status === 400) {
-    const text = await res.text().catch(() => "");
-    if (/max_tokens|max_completion_tokens/i.test(text)) {
-      res = await attempt("max_completion_tokens");
+  let tokenParam: "max_tokens" | "max_completion_tokens" = "max_tokens";
+  let tokens = maxTokens;
+  let res = await attempt(tokenParam, tokens);
+  while (res.status === 400) {
+    const text = await readTextCapped(res, apiKey).catch(() => "");
+    const limit = tokens === maxTokens ? outputLimitFromError(text, maxTokens) : null;
+    if (/max_completion_tokens/i.test(text) && tokenParam === "max_tokens") {
+      tokenParam = "max_completion_tokens";
+    } else if (/max_tokens|max_completion_tokens/i.test(text) && limit !== null) {
+      tokens = limit;
+    } else if (/max_tokens/i.test(text) && tokenParam === "max_tokens") {
+      tokenParam = "max_completion_tokens";
     } else {
       throw providerError(400, extractErrorDetail(text), apiKey);
     }
+    res = await attempt(tokenParam, tokens);
   }
   if (!res.ok) {
-    const text = await res.text().catch(() => "");
+    const text = await readTextCapped(res, apiKey).catch(() => "");
     throw providerError(res.status, extractErrorDetail(text), apiKey);
   }
 
+  const body = await readTextCapped(res, apiKey);
   let json: unknown;
   try {
-    json = await res.json();
+    json = JSON.parse(body);
   } catch {
     throw providerError(null, "endpoint returned non-JSON — is this a /chat/completions API?", apiKey);
   }
@@ -533,8 +608,18 @@ export async function chatCompleteJson(opts: {
   // but some gateways emit OpenAI's content-parts array — handle both.
   const choice =
     json && typeof json === "object"
-      ? (json as { choices?: Array<{ message?: { content?: unknown } }> }).choices?.[0]
+      ? (json as { choices?: Array<{ finish_reason?: unknown; message?: { content?: unknown } }> })
+          .choices?.[0]
       : undefined;
+  // Cut off mid-answer (or mid-reasoning): what we have can't be a whole
+  // JSON object, and "not valid JSON" would hide the actual fix.
+  if (choice?.finish_reason === "length") {
+    throw providerError(
+      null,
+      "the model hit its output-token limit before finishing — retry, or pick a model with a larger limit or less reasoning",
+      apiKey
+    );
+  }
   const content = choice?.message?.content;
   if (typeof content === "string" && content.length > 0) return content;
   if (Array.isArray(content)) {

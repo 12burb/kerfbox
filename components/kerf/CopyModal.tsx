@@ -17,6 +17,8 @@ type Props = {
   /** Optional retry callback — when provided alongside `error`, the
    *  error state shows a "retry" button. */
   onRetry?: () => void;
+  /** No key: the copy is one canned sample, the same for every entry. */
+  demo?: boolean;
 };
 
 function buildFullCopy(entry: CalendarEntry, copy: Copy): string {
@@ -73,7 +75,7 @@ function CopyButton({
   );
 }
 
-export default function CopyModal({ entry, copy, loading, error, onClose, onRetry }: Props) {
+export default function CopyModal({ entry, copy, loading, error, onClose, onRetry, demo }: Props) {
   const platform = platformStyle(entry.platform);
   const fullCopy = copy ? buildFullCopy(entry, copy) : "";
   const closeBtnRef = useRef<HTMLButtonElement | null>(null);
@@ -204,6 +206,12 @@ export default function CopyModal({ entry, copy, loading, error, onClose, onRetr
             </div>
           ) : copy ? (
             <div className="space-y-8">
+              {demo && (
+                <p className="p-3 text-sm" style={{ border: `1px dashed ${ACCENT}` }}>
+                  Demo copy: every entry shows this same sample. Add your own AI key on the new kerf
+                  page to write each post.
+                </p>
+              )}
               <div>
                 <div className="flex items-center justify-between mb-3">
                   <div className="mono text-[10px] uppercase tracking-widest" style={{ color: ACCENT }}>

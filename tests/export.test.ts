@@ -10,6 +10,13 @@ test("parseKerfJson imports an exported envelope", () => {
   assert.deepEqual(parseKerfJson(kerfToJson(GAMING_KERF, meta)), { ...meta, kerf: GAMING_KERF });
 });
 
+test("a demo kerf says so in every export, and survives a round trip", () => {
+  const meta = { url: "", audience: "", demo: true };
+  assert.deepEqual(parseKerfJson(kerfToJson(GAMING_KERF, meta)), { ...meta, kerf: GAMING_KERF });
+  assert.match(kerfToMarkdown(GAMING_KERF, { demo: true }), /Demo data about a made-up gaming studio/);
+  assert.doesNotMatch(kerfToMarkdown(GAMING_KERF, { url: "https://example.com" }), /demo data/i);
+});
+
 test("parseKerfJson imports a bare kerf, as cut_kerf returns it", () => {
   assert.deepEqual(parseKerfJson(JSON.stringify(GAMING_KERF))?.kerf, GAMING_KERF);
 });

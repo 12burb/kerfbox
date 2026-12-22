@@ -4,6 +4,7 @@ import { use, useEffect, useState } from "react";
 import Link from "next/link";
 import KerfView from "@/components/kerf/KerfView";
 import { getArchived, type ArchivedKerf } from "@/lib/archive";
+import { downloadKerfJson } from "@/lib/export";
 import { ACCENT, ACCENT_DIM, MUTED } from "@/components/kerf/shared";
 
 /**
@@ -41,6 +42,7 @@ export default function KerfDetailPage({
     return <div className="min-h-screen w-full" />;
   }
 
+  const meta = { url: entry.url, audience: entry.audience, demo: entry.demo };
   const when = new Date(entry.createdAt).toLocaleDateString("en-US", {
     month: "short",
     day: "numeric",
@@ -67,11 +69,18 @@ export default function KerfDetailPage({
                 style={{ color: MUTED }}
               >
                 {when}
-                {entry.url ? ` · ${entry.url}` : ""}
+                {entry.demo ? " · demo data" : entry.url ? ` · ${entry.url}` : ""}
               </div>
             </div>
           </div>
           <div className="flex items-center gap-2">
+            <button
+              onClick={() => downloadKerfJson(entry.kerf, meta)}
+              className="mono text-[11px] uppercase tracking-widest px-3 py-2 border"
+              style={{ borderColor: ACCENT_DIM, color: MUTED }}
+            >
+              export .json
+            </button>
             <Link
               href="/briefs"
               className="mono text-[11px] uppercase tracking-widest px-3 py-2 border"
@@ -84,7 +93,7 @@ export default function KerfDetailPage({
         <KerfView
           kerf={entry.kerf}
           generatedAt={entry.createdAt}
-          meta={{ url: entry.url, audience: entry.audience }}
+          meta={meta}
         />
       </div>
     </div>

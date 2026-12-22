@@ -4,7 +4,7 @@ import { useState } from "react";
 import { Check, Clipboard, Download } from "lucide-react";
 import { ACCENT, ACCENT_DIM, MUTED } from "./shared";
 import type { Kerf } from "@/lib/schema";
-import { downloadKerfJson, kerfToJson, copyText } from "@/lib/export";
+import { downloadKerfJson, kerfToJson, copyText, type KerfMeta } from "@/lib/export";
 
 export type SaveState = "idle" | "saving" | "saved" | "error";
 
@@ -12,7 +12,7 @@ type Props = {
   state: SaveState;
   onSave: () => void;
   kerf: Kerf;
-  meta?: { url?: string; audience?: string };
+  meta?: KerfMeta;
 };
 
 /**

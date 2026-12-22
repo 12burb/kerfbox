@@ -292,7 +292,7 @@ export default function AppPage() {
   const saveKerf = () => {
     if (!kerf) return;
     setSaveState("saving");
-    const entry = saveToArchive({ url, audience, kerf });
+    const entry = saveToArchive({ ...(demoRun ? { demo: true } : { url, audience }), kerf });
     setSaveState(entry ? "saved" : "error");
   };
 
@@ -339,6 +339,9 @@ export default function AppPage() {
       if (!controller.signal.aborted) setCopyLoading(false);
     }
   };
+
+  // A demo run ignores the form, so its result must not carry the visitor's URL.
+  const meta = demoRun ? { demo: true } : { url, audience };
 
   const reset = () => {
     abortRef.current?.abort();
@@ -419,12 +422,12 @@ export default function AppPage() {
 
         {stage === "kerf" && kerf && (
           <>
-            <KerfStage kerf={kerf} onEntryClick={generateCopy} meta={{ url, audience }} />
+            <KerfStage kerf={kerf} onEntryClick={generateCopy} meta={meta} />
             <SaveBar
               state={saveState}
               onSave={saveKerf}
               kerf={kerf}
-              meta={{ url, audience }}
+              meta={meta}
             />
           </>
         )}
@@ -435,6 +438,7 @@ export default function AppPage() {
             copy={copyData}
             loading={copyLoading}
             error={copyError}
+            demo={Object.keys(buildByokHeaders(byok)).length === 0}
             onRetry={() => generateCopy(selectedEntry)}
             onClose={() => {
               copyAbortRef.current?.abort();

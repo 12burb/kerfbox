@@ -20,15 +20,16 @@
  *   KERFBOX_BYOK_API_KEY — your own key for that provider. Required for
  *                       live (non-demo) inference on keyed providers;
  *                       optional for ollama/custom.
- *   KERFBOX_BYOK_MODEL — optional model override (e.g. gpt-5.1-mini).
+ *   KERFBOX_BYOK_MODEL — optional model override (e.g. gpt-5.6-terra).
  *   KERFBOX_BYOK_BASE_URL — OpenAI-compatible endpoint URL; required for
  *                       provider=custom, optional override for ollama.
  *                       NOTE: the hosted backend can't reach your localhost —
  *                       point KERFBOX_BASE_URL at a locally-run kerf.box for
  *                       local models.
  *   KERFBOX_BYOK_ANTHROPIC_KEY — legacy (≤0.2) Anthropic-only key name;
- *                       still honored, implies provider=anthropic.
- *   ANTHROPIC_API_KEY — legacy fallback for the BYOK key (emits a warning).
+ *                       still honored when the provider is anthropic.
+ *   ANTHROPIC_API_KEY — legacy fallback for the Anthropic key (emits a
+ *                       warning); ignored for every other provider.
  *   KERFBOX_BASE_URL  — override for self-hosted or staging; defaults to
  *                       https://kerfbox.vercel.app
  *   CMOBOX_BASE_URL   — legacy alias.

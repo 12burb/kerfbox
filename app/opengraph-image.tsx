@@ -11,14 +11,14 @@ import { SITE_NAME, SITE_TAGLINE, SITE_URL } from "@/lib/site";
  * mean bundling font binaries for a marginal visual gain on a card.
  */
 export const runtime = "edge";
-export const alt = `${SITE_NAME} — ${SITE_TAGLINE}`;
+export const alt = `${SITE_NAME}: ${SITE_TAGLINE}`;
 export const size = { width: 1200, height: 630 };
 export const contentType = "image/png";
 
 const BG = "#0a0a0c";
 const INK = "#f5f1e8";
 const ACCENT = "#ff1744";
-const MUTED = "#7a7a82";
+const MUTED = "#8b8b94";
 
 export default function OpenGraphImage() {
   return new ImageResponse(
@@ -39,38 +39,37 @@ export default function OpenGraphImage() {
         <div
           style={{
             display: "flex",
-            fontSize: 24,
-            letterSpacing: 8,
-            textTransform: "uppercase",
+            fontSize: 34,
+            letterSpacing: 1,
             color: ACCENT,
             fontWeight: 700,
           }}
         >
-          ⎯ kerf.box
+          kerf.box
         </div>
 
         <div style={{ display: "flex", flexDirection: "column" }}>
           <div
             style={{
-              fontSize: 88,
+              fontSize: 76,
               lineHeight: 1.05,
               color: INK,
               fontWeight: 600,
               letterSpacing: -2,
             }}
           >
-            Strategy is a cut,
+            Don’t know where to start?
           </div>
           <div
             style={{
-              fontSize: 88,
+              fontSize: 76,
               lineHeight: 1.05,
               color: ACCENT,
               fontWeight: 600,
               letterSpacing: -2,
             }}
           >
-            not a story.
+            Start here.
           </div>
           <div
             style={{
@@ -81,8 +80,8 @@ export default function OpenGraphImage() {
               maxWidth: 900,
             }}
           >
-            Map the cluster. Cut the kerf. Ship a wedge with a moat — or the
-            system refuses to ship.
+            A free marketing plan from a few questions, plus prompts and skills
+            for your AI. Take what you need and go.
           </div>
         </div>
 
@@ -96,7 +95,7 @@ export default function OpenGraphImage() {
           }}
         >
           <span>{SITE_URL.replace(/^https?:\/\//, "")}</span>
-          <span>MCP · OpenAPI · BYOK</span>
+          <span>No account · no AI key</span>
         </div>
       </div>
     ),

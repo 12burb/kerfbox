@@ -19,7 +19,7 @@ import Link from "next/link";
 // app/globals.css. Red accent, not the legacy orange.
 const ACCENT = "#ff1744";
 const ACCENT_DIM = "#8a0a22";
-const MUTED = "#7a7a82";
+const MUTED = "#8b8b94";
 
 export default function GlobalErrorBoundary({
   error,

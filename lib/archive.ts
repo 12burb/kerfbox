@@ -24,6 +24,8 @@ export type ArchivedKerf = {
   audience: string;
   /** Canned sample data (a demo run), not about the visitor's product. */
   demo?: boolean;
+  /** Built from the visitor's own answers in guided mode, with no AI. */
+  guided?: boolean;
   kerf: Kerf;
   /** ms since epoch (Date.now()). */
   createdAt: number;
@@ -74,7 +76,7 @@ function coerceEntry(raw: unknown): ArchivedKerf | null {
     typeof r.createdAt === "number" && Number.isFinite(r.createdAt)
       ? r.createdAt
       : Date.now();
-  return { id, url, audience, demo: r.demo === true, kerf: parsed.data, createdAt };
+  return { id, url, audience, demo: r.demo === true, guided: r.guided === true, kerf: parsed.data, createdAt };
 }
 
 /**
@@ -124,6 +126,7 @@ export function saveToArchive(input: {
   url?: string;
   audience?: string;
   demo?: boolean;
+  guided?: boolean;
   kerf: Kerf;
 }): ArchivedKerf | null {
   const entry: ArchivedKerf = {
@@ -131,6 +134,7 @@ export function saveToArchive(input: {
     url: input.url ?? "",
     audience: input.audience ?? "",
     demo: input.demo === true,
+    guided: input.guided === true,
     kerf: input.kerf,
     createdAt: Date.now(),
   };
@@ -147,6 +151,7 @@ export function importToArchive(input: {
   url?: string;
   audience?: string;
   demo?: boolean;
+  guided?: boolean;
   kerf: Kerf;
 }): ArchivedKerf | null {
   return saveToArchive(input);

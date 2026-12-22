@@ -4,7 +4,9 @@ export const BG = "#0a0a0c";
 export const BG_2 = "#121215";
 export const BG_3 = "#1a1a1f";
 export const INK = "#f5f1e8";
-export const MUTED = "#7a7a82";
+export const MUTED = "#8b8b94";
+/** Running text on the dark background. */
+export const BODY = "#cfc8ba";
 
 export type PlatformStyle = { bg: string; fg: string; label: string };
 
@@ -15,6 +17,9 @@ export const PLATFORM_STYLES: Record<string, PlatformStyle> = {
   Instagram: { bg: "#E4405F", fg: "#fff", label: "INSTAGRAM" },
   LinkedIn: { bg: "#0A66C2", fg: "#fff", label: "LINKEDIN" },
   Reddit: { bg: "#FF4500", fg: "#fff", label: "REDDIT" },
+  Facebook: { bg: "#0866FF", fg: "#fff", label: "FACEBOOK" },
+  Email: { bg: "#cfc8ba", fg: "#0a0a0c", label: "EMAIL" },
+  "In person": { bg: "#cfc8ba", fg: "#0a0a0c", label: "IN PERSON" },
 };
 
 export function platformStyle(platform: string): PlatformStyle {

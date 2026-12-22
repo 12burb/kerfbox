@@ -8,7 +8,7 @@ import Link from "next/link";
 
 const ACCENT = "#ff1744";
 const ACCENT_DIM = "#8a0a22";
-const MUTED = "#7a7a82";
+const MUTED = "#8b8b94";
 
 export const metadata = {
   title: "Not found",
@@ -29,11 +29,11 @@ export default function NotFound() {
           ⎯ 404
         </div>
         <h1 className="serif text-2xl md:text-3xl mb-3" style={{ fontWeight: 500 }}>
-          No cut here.
+          Nothing here.
         </h1>
         <p className="text-sm mb-6" style={{ color: MUTED }}>
-          This page doesn&apos;t exist — or moved. Head back to the landing
-          page and start from the kerf.
+          This page doesn&apos;t exist, or it moved. Everything you can take is
+          listed on the home page.
         </p>
         <div className="flex gap-3">
           <Link
@@ -44,11 +44,11 @@ export default function NotFound() {
             ← home
           </Link>
           <Link
-            href="/app"
+            href="/prompts"
             className="mono text-[11px] uppercase tracking-widest px-4 py-2 border"
             style={{ borderColor: ACCENT_DIM, color: MUTED }}
           >
-            open app
+            prompts
           </Link>
         </div>
       </div>

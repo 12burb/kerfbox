@@ -2,9 +2,14 @@
 /**
  * kerf.box MCP server.
  *
- * Exposes the Kerf method as MCP tools to MCP-aware agents (Claude Desktop,
- * Cursor, Continue, custom Agent SDK builds, etc.). All inference runs against
- * the kerf.box backend.
+ * Exposes kerf.box as MCP tools to MCP-aware agents (Claude Desktop, Cursor,
+ * Continue, custom Agent SDK builds, etc.). Everything runs against the
+ * kerf.box backend.
+ *
+ * Five tools need no key at all: get_questions, build_plan, check_strategy,
+ * search_library and get_library_item. They are passed straight through to
+ * the hosted MCP server (/api/mcp), so they never fall behind the site. If
+ * those are all you need, connect to that address and skip this package.
  *
  * kerf.box is account-free: there is NO API key to issue and no login. Live
  * inference runs on your OWN AI provider key (BYOK) — any provider — passed

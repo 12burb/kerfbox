@@ -19,7 +19,7 @@ const config: Config = {
           2: "#121215",
           3: "#1a1a1f",
         },
-        muted: "#7a7a82",
+        muted: "#8b8b94",
         background: "var(--bg)",
         foreground: "var(--ink)",
         border: "var(--accent-dim)",

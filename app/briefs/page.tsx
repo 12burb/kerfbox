@@ -41,7 +41,7 @@ export default function ArchivePage() {
   const onClearAll = () => {
     if (
       typeof window !== "undefined" &&
-      window.confirm("Clear every saved kerf from this browser? This can't be undone.")
+      window.confirm("Clear every saved plan from this browser? This can't be undone.")
     ) {
       clearArchive();
       refresh();
@@ -80,8 +80,8 @@ export default function ArchivePage() {
   return (
     <div className="min-h-screen w-full">
       <div className="relative max-w-6xl mx-auto px-6 md:px-10 py-8 md:py-12">
-        <header className="flex items-center justify-between mb-10">
-          <div className="flex items-center gap-3">
+        <header className="flex flex-wrap items-center justify-between gap-4 mb-10">
+          <Link href="/" aria-label="kerf.box home" className="flex items-center gap-3">
             <div
               className="w-8 h-8 flex items-center justify-center"
               style={{ background: ACCENT }}
@@ -96,11 +96,11 @@ export default function ArchivePage() {
                 className="mono text-[10px] uppercase tracking-widest"
                 style={{ color: MUTED }}
               >
-                Archive · this browser
+                Saved plans · this browser
               </div>
             </div>
-          </div>
-          <div className="flex items-center gap-2">
+          </Link>
+          <div className="flex flex-wrap items-center gap-2">
             <input
               ref={fileRef}
               type="file"
@@ -125,18 +125,18 @@ export default function ArchivePage() {
               </button>
             )}
             <Link
-              href="/app"
+              href="/start"
               className="mono text-[11px] uppercase tracking-widest px-3 py-2 border"
               style={{ borderColor: ACCENT_DIM, color: MUTED }}
             >
-              ← new kerf
+              new plan
             </Link>
           </div>
         </header>
 
         <p className="text-sm mb-8 max-w-2xl" style={{ color: MUTED }}>
-          Saved kerfs live only in this browser — no account, nothing on a
-          server. Export a kerf as <span style={{ color: ACCENT }}>.json</span>{" "}
+          Saved plans live only in this browser, with no account and nothing on
+          a server. Export one as <span style={{ color: ACCENT }}>.json</span>{" "}
           to keep it for good or open it on another device, then{" "}
           <span style={{ color: ACCENT }}>import .json</span> here.
         </p>
@@ -155,9 +155,9 @@ export default function ArchivePage() {
             className="mono text-xs uppercase tracking-widest py-16 text-center"
             style={{ color: MUTED }}
           >
-            No kerfs in this browser yet. Cut one from{" "}
-            <Link href="/app" className="underline" style={{ color: ACCENT }}>
-              /app
+            No plans in this browser yet.{" "}
+            <Link href="/start" className="underline" style={{ color: ACCENT }}>
+              Make one
             </Link>
             , or import a .json export.
           </div>
@@ -183,6 +183,11 @@ export default function ArchivePage() {
                       {entry.demo && (
                         <div className="mono text-[10px] uppercase tracking-widest" style={{ color: MUTED }}>
                           demo data
+                        </div>
+                      )}
+                      {entry.guided && (
+                        <div className="mono text-[10px] uppercase tracking-widest" style={{ color: MUTED }}>
+                          guided
                         </div>
                       )}
                       {entry.url && (

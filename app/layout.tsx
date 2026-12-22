@@ -6,7 +6,6 @@ import {
   SITE_NAME,
   SITE_TAGLINE,
   SITE_DESCRIPTION,
-  SITE_KEYWORDS,
   REPO_URL,
 } from "@/lib/site";
 
@@ -29,7 +28,7 @@ const jetbrainsMono = JetBrains_Mono({
   variable: "--font-jetbrains-mono",
 });
 
-const TITLE = `${SITE_NAME} — ${SITE_TAGLINE}`;
+const TITLE = `${SITE_TAGLINE}: free plan, prompts and AI skills | ${SITE_NAME}`;
 
 export const metadata: Metadata = {
   // metadataBase makes every relative OG/Twitter/canonical URL resolve to
@@ -40,11 +39,10 @@ export const metadata: Metadata = {
   title: {
     default: TITLE,
     // Inner pages set just their name; the brand suffix is appended here.
-    template: `%s — ${SITE_NAME}`,
+    template: `%s | ${SITE_NAME}`,
   },
   description: SITE_DESCRIPTION,
   applicationName: SITE_NAME,
-  keywords: SITE_KEYWORDS,
   authors: [{ name: SITE_NAME, url: SITE_URL }],
   creator: SITE_NAME,
   publisher: SITE_NAME,
@@ -88,17 +86,22 @@ export const viewport: Viewport = {
 };
 
 /**
- * Site-wide structured data. SoftwareApplication tells search/LLM indexes
- * what kerf.box *is* and that it has a free (beta) tier; the nested
- * Organization gives the brand an entity to attach to. FAQPage lives on
- * the landing page itself (app/page.tsx) where the visible Q&A is.
- *
- * Rendered as a single graph so crawlers parse one block. No personal
- * contact data — support routes through the public issue tracker.
+ * Site-wide structured data: what kerf.box is, that it's free, and who is
+ * behind it. Page-level data (breadcrumbs, lists, questions) lives on the
+ * pages. No personal contact data: support goes through the issue tracker.
  */
 const structuredData = {
   "@context": "https://schema.org",
   "@graph": [
+    {
+      "@type": "WebSite",
+      "@id": `${SITE_URL}/#website`,
+      name: SITE_NAME,
+      url: SITE_URL,
+      description: SITE_DESCRIPTION,
+      inLanguage: "en",
+      publisher: { "@id": `${SITE_URL}/#organization` },
+    },
     {
       "@type": "SoftwareApplication",
       name: SITE_NAME,
@@ -106,31 +109,24 @@ const structuredData = {
       description: SITE_DESCRIPTION,
       applicationCategory: "BusinessApplication",
       operatingSystem: "Web",
-      offers: {
-        "@type": "Offer",
-        price: "0",
-        priceCurrency: "USD",
-        description:
-          "Free — runs on your own AI provider key (BYOK, any provider); kerf.box adds no metering or markup.",
-      },
+      isAccessibleForFree: true,
+      license: "https://opensource.org/license/mit",
+      offers: { "@type": "Offer", price: "0", priceCurrency: "USD" },
       featureList: [
-        "Cluster map of where a category competes",
-        "Narrow defensible kerf between clusters",
-        "Wedge with an enforced structural moat",
-        "Refusal rule: undefendable strategy is rejected",
-        "Public OpenAPI 3.1 + MCP server for agents",
+        "Marketing strategy and 7-day plan from short questions, with no AI key",
+        "Free marketing prompts for any AI chat",
+        "Agent skills in the open Agent Skills format",
+        "Hosted MCP server and open API with no sign-in",
+        "A check that refuses strategies a competitor could simply copy",
       ],
-      author: {
-        "@type": "Organization",
-        name: SITE_NAME,
-        url: SITE_URL,
-      },
+      author: { "@id": `${SITE_URL}/#organization` },
     },
     {
       "@type": "Organization",
+      "@id": `${SITE_URL}/#organization`,
       name: SITE_NAME,
       url: SITE_URL,
-      slogan: SITE_TAGLINE,
+      logo: `${SITE_URL}/icon.svg`,
       sameAs: [REPO_URL],
     },
   ],

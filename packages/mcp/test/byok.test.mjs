@@ -9,8 +9,10 @@ import { fileURLToPath } from "node:url";
 const SERVER = fileURLToPath(new URL("../dist/index.js", import.meta.url));
 const ANTHROPIC_KEY = "sk-ant-not-a-real-key-0123456789";
 
-/** Call cut_kerf with the given env; returns the headers the backend got. */
-async function headersSentWith(env) {
+const CUT = { name: "cut_kerf", arguments: { url: "https://example.com", audience: "a" } };
+
+/** Call a tool with the given env; returns the headers the backend got. */
+async function headersSentWith(env, call = CUT) {
   const backend = createServer((req, res) => {
     res.writeHead(200, { "content-type": "text/event-stream" });
     res.end('data: {"type":"kerf","kerf":{"ok":true}}\n\n');
@@ -25,7 +27,7 @@ async function headersSentWith(env) {
   try {
     send({ id: 1, method: "initialize", params: { protocolVersion: "2024-11-05", capabilities: {}, clientInfo: { name: "test", version: "0" } } });
     send({ method: "notifications/initialized" });
-    send({ id: 2, method: "tools/call", params: { name: "cut_kerf", arguments: { url: "https://example.com", audience: "a" } } });
+    send({ id: 2, method: "tools/call", params: call });
     const [req] = await request;
     return req.headers;
   } finally {
@@ -53,4 +55,9 @@ test("legacy Anthropic key names still work for Anthropic", { timeout: 20_000 },
     assert.equal(headers["x-provider"], "anthropic");
     assert.equal(headers["x-api-key"], ANTHROPIC_KEY);
   }
+});
+
+test("the keyless tools go to the hosted server, without the key", { timeout: 20_000 }, async () => {
+  const headers = await headersSentWith({ KERFBOX_BYOK_API_KEY: ANTHROPIC_KEY }, { name: "search_library", arguments: { query: "bio" } });
+  assert.ok(!JSON.stringify(headers).includes(ANTHROPIC_KEY));
 });

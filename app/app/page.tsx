@@ -109,7 +109,7 @@ export default function AppPage() {
     if (!demoMode && !canRunLive(byok)) {
       const label = PROVIDERS[byok.provider].label;
       setError(
-        `Add your ${label} key (or pick another provider) to run live — or click 'run with demo data'.`
+        `Add your ${label} key (or pick another provider) to run live — or make a plan with no key at kerfbox.vercel.app/start.`
       );
       return;
     }
@@ -365,7 +365,7 @@ export default function AppPage() {
   return (
     <div className="min-h-screen w-full">
       <div className="relative max-w-6xl mx-auto px-6 md:px-10 py-8 md:py-12">
-        <header className="flex items-center justify-between mb-10">
+        <header className="flex flex-wrap items-center justify-between gap-4 mb-10">
           <Link href="/" aria-label="kerf.box home" className="flex items-center gap-3">
             <div className="w-8 h-8 flex items-center justify-center" style={{ background: ACCENT }}>
               <span className="mono text-black font-bold text-sm">K</span>
@@ -375,18 +375,27 @@ export default function AppPage() {
                 kerf<span style={{ color: ACCENT }}>.</span>box
               </div>
               <div className="mono text-[10px] uppercase tracking-widest" style={{ color: MUTED }}>
-                Strategy is a cut, not a story.
+                AI mode · your own key
               </div>
             </div>
           </Link>
-          <div className="flex items-center gap-2">
+          <div className="flex flex-wrap items-center gap-2">
+            {stage === "input" && (
+              <Link
+                href="/start"
+                className="mono text-[11px] uppercase tracking-widest px-3 py-2 border"
+                style={{ borderColor: ACCENT, color: ACCENT }}
+              >
+                no key? start here
+              </Link>
+            )}
             {stage === "input" && (
               <Link
                 href="/briefs"
                 className="mono text-[11px] uppercase tracking-widest px-3 py-2 border"
                 style={{ borderColor: ACCENT_DIM, color: MUTED }}
               >
-                archive →
+                saved plans
               </Link>
             )}
             {stage !== "input" && (
@@ -395,7 +404,7 @@ export default function AppPage() {
                 className="mono text-[11px] uppercase tracking-widest px-3 py-2 border"
                 style={{ borderColor: ACCENT_DIM, color: MUTED }}
               >
-                ← new kerf
+                ← start again
               </button>
             )}
           </div>
@@ -458,7 +467,7 @@ export default function AppPage() {
         className="text-center py-6 mono text-[10px] uppercase tracking-widest"
         style={{ color: MUTED }}
       >
-        kerf.box · strategy is a cut · v0.3
+        kerf.box
       </div>
     </div>
   );

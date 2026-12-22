@@ -1,17 +1,26 @@
 # kerfbox-mcp
 
-MCP server for [kerf.box](https://kerfbox.vercel.app) — strategy is a cut, not a story.
+MCP server for [kerf.box](https://kerfbox.vercel.app), a free starting point for
+people who don't know where to start with marketing.
 
-This is the **agentic-as-a-service** entrypoint. Your agent (Claude Desktop,
-Cursor, Continue, custom Agent SDK build, or anything MCP-aware) connects to
-this server and gains two tools:
+> **You may not need this package.** Everything that works without an AI key is on
+> the hosted server. Add `https://kerfbox.vercel.app/api/mcp` to your app and skip
+> the install. Use this package when you also want AI research on your own key.
 
-- `cut_kerf` — cut the narrow defensible Kerf between where a category
-  clusters and where this brand can stand alone. Returns
+Tools that need no key:
+
+- `get_questions`: the questions to ask someone before building a plan.
+- `build_plan`: turns their answers into a strategy and a 7-day plan.
+- `check_strategy`: tests whether a named competitor could copy an idea.
+- `search_library` and `get_library_item`: kerf.box's prompts and skills.
+
+Tools that use your own AI key:
+
+- `cut_kerf`: researches a brand from its web address. Returns
   `{company_summary, cluster_map, kerf, wedge:{claim, proof, moat}, signals, concepts, calendar}`.
-- `generate_copy` — platform-ready hook/caption/CTA for one calendar entry.
+- `generate_copy`: a post for one calendar entry.
 
-The route refuses to ship any Kerf whose `wedge.moat` does not name a
+`cut_kerf` refuses any strategy whose `wedge.moat` does not name a
 specific competitor from the cluster map and give a structural reason
 they can't follow. The refusal is the brand POV expressed in code —
 better a clean refusal than a "we'll execute better" non-moat.
@@ -52,7 +61,7 @@ use a commit from that branch: `npx -y github:12burb/kerfbox#<commit>`.
 
 The server speaks MCP over stdio, so it waits for a host to connect.
 
-> **Version note.** The GitHub install is 0.3.0 or later. The multi-provider
+> **Version note.** The GitHub install is 0.4.0 or later. The multi-provider
 > settings below (`KERFBOX_BYOK_API_KEY`, `KERFBOX_BYOK_PROVIDER`,
 > `KERFBOX_BYOK_MODEL`, `KERFBOX_BYOK_BASE_URL`) were added in 0.3.0. The older
 > `kerfbox-mcp` package on npm is 0.2.0, which reads only
@@ -100,7 +109,7 @@ Providers: `anthropic` (default — the only one with live web research),
 `ollama`, `custom`. `KERFBOX_BYOK_MODEL` is optional everywhere.
 
 Restart Claude Desktop. You'll see a `kerfbox` tool indicator in the
-input bar — your agent now has marketing-strategy capabilities.
+input bar.
 
 ### Cursor
 
@@ -186,27 +195,6 @@ locally (`git clone` + `pnpm dev`) and point `KERFBOX_BASE_URL` at
 
 \* Required only for live (non-demo) inference on keyed providers. With no
 key set, tools return `401` unless called with `demo: true`.
-
----
-
-## Why this exists
-
-kerf.box is the central hub for marketing strategy that an agent can
-plug into. We're not the agent — we're the slot the agent slides into
-when it needs to think about marketing.
-
-- **Account-free:** no login, no API key, no server-side state. Bring
-  a key from any AI provider or run in demo mode.
-- **Schema-validated output:** Zod-enforced `KerfSchema` and `CopySchema`.
-  Your agent gets parsed JSON, not a string it has to coerce.
-- **Honest research:** with an Anthropic key, every signal ships with
-  `web_search` citations. With any other provider, citations are omitted —
-  never fabricated.
-- **Refusal-as-feature:** the route rejects any Kerf whose moat doesn't
-  name a specific competitor with a structural reason. The brand POV is
-  enforced in code, not in marketing copy.
-- **Opinionated workflow:** cluster map → kerf → wedge (claim+proof+moat)
-  → concepts → calendar → copy. The order is enforced.
 
 ---
 

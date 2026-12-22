@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { OPEN_PATHS, OPEN_SCHEMAS, OPEN_TAGS } from "@/lib/openapi-open";
 
 export const runtime = "nodejs";
 
@@ -25,12 +26,15 @@ export function GET(req: Request) {
     openapi: "3.1.0",
     info: {
       title: "kerf.box API",
-      version: "0.3.0",
+      version: "0.4.0",
       description:
-        "Strategic-cut API. Map where a category clusters, find the narrow defensible " +
-        "kerf between clusters, and ship a wedge with a structural moat — or surface " +
-        "an in-stream `error` SSE event if the moat doesn't hold. Designed to be " +
-        "called by AI agents (via MCP or directly) as well as the kerf.box web app.\n\n" +
+        "A free starting point for marketing, for people and their agents.\n\n" +
+        "**No key needed:** `/api/guided` turns a person's answers into a strategy and a " +
+        "7-day plan, and `/api/library` serves prompts and agent skills. The same things " +
+        "are a hosted MCP server at `/api/mcp` (Streamable HTTP, no sign-in).\n\n" +
+        "**With your own AI key:** `/api/strategy` researches a brand and finds the " +
+        "narrow gap (the kerf) between its competitors, or sends an in-stream `error` SSE " +
+        "event if a competitor could simply copy it. `/api/copy` writes one post.\n\n" +
         "**Account-free:** no login and no API key. Bring your own AI provider key " +
         "per request (BYOK): `X-Provider` + `X-Api-Key` for any provider (anthropic, " +
         "openai, gemini, kimi, qwen, deepseek, groq, openrouter, ollama, custom), or " +
@@ -45,10 +49,12 @@ export function GET(req: Request) {
     },
     servers: [{ url: origin }],
     tags: [
+      ...OPEN_TAGS,
       { name: "strategy", description: "Cut Kerfs (SSE stream)" },
       { name: "copy", description: "Generate platform copy from a Kerf" },
     ],
     paths: {
+      ...OPEN_PATHS,
       "/api/strategy": {
         post: {
           tags: ["strategy"],
@@ -259,7 +265,8 @@ export function GET(req: Request) {
         RateLimited: {
           description:
             "Per-IP rate limit exceeded. The response includes a `Retry-After` " +
-            "header (seconds). Strategy = 10/hour, copy = 60/hour, keyed by client IP.",
+            "header (seconds). Strategy = 10/hour, copy = 60/hour, guided = 300/minute, " +
+            "keyed by client IP.",
           headers: {
             "Retry-After": {
               schema: { type: "integer" },
@@ -272,6 +279,7 @@ export function GET(req: Request) {
         },
       },
       schemas: {
+        ...OPEN_SCHEMAS,
         Error: {
           type: "object",
           required: ["error"],
@@ -503,6 +511,7 @@ export function GET(req: Request) {
     headers: {
       // Cache aggressively at the edge — the spec is deterministic per build.
       "Cache-Control": "public, max-age=300, s-maxage=600",
+      "Access-Control-Allow-Origin": "*",
     },
   });
 }

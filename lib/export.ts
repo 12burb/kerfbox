@@ -1,7 +1,16 @@
+import { downloadText } from "./browser-files";
+import { GUIDED_NOTICE } from "./guided";
 import { KerfSchema, type Kerf } from "./schema";
+import { SITE_URL } from "./site";
 
-/** Where a kerf came from. `demo` marks canned sample data, which is about no real product. */
-export type KerfMeta = { url?: string; audience?: string; demo?: boolean };
+export { copyText, downloadText } from "./browser-files";
+
+/**
+ * Where a kerf came from. `demo` marks canned sample data, which is about no
+ * real product. `guided` marks one built from the person's own answers, with
+ * no AI and no research.
+ */
+export type KerfMeta = { url?: string; audience?: string; demo?: boolean; guided?: boolean };
 
 /** Said wherever a demo kerf is shown or exported: its numbers and sources are made up. */
 export const DEMO_NOTICE =
@@ -60,6 +69,10 @@ export function kerfToMarkdown(kerf: Kerf, meta?: KerfMeta): string {
     lines.push(`**${DEMO_NOTICE}**`);
     lines.push("");
   }
+  if (meta?.guided) {
+    lines.push(`*${GUIDED_NOTICE}*`);
+    lines.push("");
+  }
 
   if (meta?.url || meta?.audience) {
     if (meta.url) lines.push(`**Source:** ${meta.url}`);
@@ -71,16 +84,16 @@ export function kerfToMarkdown(kerf: Kerf, meta?: KerfMeta): string {
   lines.push("");
 
   // The Kerf — the cut itself
-  lines.push("## The Kerf");
+  lines.push("## Your gap (the kerf)");
   lines.push("");
-  lines.push(`**Cut:** ${kerf.kerf.cut}`);
+  lines.push(`**The gap:** ${kerf.kerf.cut}`);
   lines.push("");
   lines.push(`**Why now:** ${kerf.kerf.why_now}`);
   lines.push("");
 
   // Cluster map — what the kerf is cut between
   if (kerf.cluster_map.length > 0) {
-    lines.push("## Where the Category Clusters");
+    lines.push("## What everyone else does");
     lines.push("");
     for (const c of kerf.cluster_map) {
       lines.push(`### ${c.cluster}`);
@@ -93,9 +106,9 @@ export function kerfToMarkdown(kerf: Kerf, meta?: KerfMeta): string {
   }
 
   // Wedge — the claim, the proof, the moat
-  lines.push("## The Wedge");
+  lines.push("## What to say (the wedge)");
   lines.push("");
-  lines.push(`**Claim:** ${kerf.wedge.claim}`);
+  lines.push(`**Your line:** ${kerf.wedge.claim}`);
   lines.push("");
   if (kerf.wedge.proof.length > 0) {
     lines.push("**Proof:**");
@@ -105,7 +118,7 @@ export function kerfToMarkdown(kerf: Kerf, meta?: KerfMeta): string {
     }
     lines.push("");
   }
-  lines.push(`**Moat:** ${kerf.wedge.moat}`);
+  lines.push(`**Why it's hard to copy (the moat):** ${kerf.wedge.moat}`);
   lines.push("");
 
   // Signals
@@ -125,25 +138,27 @@ export function kerfToMarkdown(kerf: Kerf, meta?: KerfMeta): string {
 
   // Concepts
   if (kerf.concepts.length > 0) {
-    lines.push("## Concepts");
+    lines.push("## Three ideas");
     lines.push("");
     kerf.concepts.forEach((c, i) => {
       lines.push(`### ${String(i + 1).padStart(2, "0")}. ${c.name}`);
       lines.push("");
       lines.push(`**Hook:** ${c.hook}`);
       lines.push("");
-      lines.push(`**Embodies the wedge:** ${c.embodies_wedge}`);
+      lines.push(`**How it shows your difference:** ${c.embodies_wedge}`);
       lines.push("");
-      lines.push(`**Why now:** ${c.why_now}`);
-      lines.push("");
+      if (c.why_now) {
+        lines.push(`**Why now:** ${c.why_now}`);
+        lines.push("");
+      }
     });
   }
 
   // Calendar
   if (kerf.calendar.length > 0) {
-    lines.push("## 7-Day Calendar");
+    lines.push("## 7-day plan");
     lines.push("");
-    lines.push("| Day | Time | Platform | Post Idea | Rationale |");
+    lines.push("| Day | Time | Where | What to post | Why |");
     lines.push("| --- | --- | --- | --- | --- |");
     for (const e of kerf.calendar) {
       const cells = [e.day, e.time, e.platform, e.post_idea, e.rationale].map(mdTableCell);
@@ -154,7 +169,7 @@ export function kerfToMarkdown(kerf: Kerf, meta?: KerfMeta): string {
 
   lines.push("---");
   lines.push("");
-  lines.push(`*Cut by kerf — strategy is a cut, not a story.*`);
+  lines.push(`*Made with [kerf.box](${SITE_URL}), a free starting point for marketing.*`);
 
   return lines.join("\n");
 }
@@ -195,6 +210,7 @@ export type KerfExport = {
   url: string;
   audience: string;
   demo?: true;
+  guided?: true;
   kerf: Kerf;
 };
 
@@ -212,6 +228,7 @@ export function kerfToJson(
     url: meta?.url ?? "",
     audience: meta?.audience ?? "",
     ...(meta?.demo ? { demo: true as const } : {}),
+    ...(meta?.guided ? { guided: true as const } : {}),
     kerf,
   };
   return JSON.stringify(envelope, null, 2);
@@ -225,7 +242,7 @@ export function kerfToJson(
  */
 export function parseKerfJson(
   text: string
-): { url: string; audience: string; demo?: true; kerf: Kerf } | null {
+): { url: string; audience: string; demo?: true; guided?: true; kerf: Kerf } | null {
   let raw: unknown;
   try {
     raw = JSON.parse(text);
@@ -244,7 +261,13 @@ export function parseKerfJson(
 
   const url = typeof obj.url === "string" ? obj.url : "";
   const audience = typeof obj.audience === "string" ? obj.audience : "";
-  return { url, audience, ...(obj.demo === true ? { demo: true as const } : {}), kerf: parsed.data };
+  return {
+    url,
+    audience,
+    ...(obj.demo === true ? { demo: true as const } : {}),
+    ...(obj.guided === true ? { guided: true as const } : {}),
+    kerf: parsed.data,
+  };
 }
 
 /**
@@ -252,52 +275,4 @@ export function parseKerfJson(
  */
 export function downloadKerfJson(kerf: Kerf, meta?: KerfMeta) {
   downloadText(`${kerfSlug(kerf)}.kerf.json`, kerfToJson(kerf, meta), "application/json");
-}
-
-/**
- * Copy text to the clipboard. Returns whether it succeeded. Uses the async
- * Clipboard API where available (HTTPS / localhost), falling back to a
- * hidden-textarea + execCommand for older/insecure contexts. Client-side
- * only.
- */
-export async function copyText(text: string): Promise<boolean> {
-  try {
-    if (typeof navigator !== "undefined" && navigator.clipboard?.writeText) {
-      await navigator.clipboard.writeText(text);
-      return true;
-    }
-  } catch {
-    // fall through to legacy path
-  }
-  try {
-    const ta = document.createElement("textarea");
-    ta.value = text;
-    ta.style.position = "fixed";
-    ta.style.opacity = "0";
-    document.body.appendChild(ta);
-    ta.focus();
-    ta.select();
-    const ok = document.execCommand("copy");
-    document.body.removeChild(ta);
-    return ok;
-  } catch {
-    return false;
-  }
-}
-
-/**
- * Trigger a browser download of a string as a file.
- * Client-side only.
- */
-export function downloadText(filename: string, content: string, mimeType = "text/markdown") {
-  const blob = new Blob([content], { type: `${mimeType};charset=utf-8` });
-  const url = URL.createObjectURL(blob);
-  const a = document.createElement("a");
-  a.href = url;
-  a.download = filename;
-  document.body.appendChild(a);
-  a.click();
-  document.body.removeChild(a);
-  // Defer revoke so the click can resolve in all browsers.
-  setTimeout(() => URL.revokeObjectURL(url), 1000);
 }

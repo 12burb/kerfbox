@@ -34,3 +34,10 @@ test("kerfToMarkdown keeps calendar rows at five cells", () => {
   const row = kerfToMarkdown(kerf).split("\n").find((l: string) => l.startsWith("| Mon"));
   assert.equal(row?.split(/(?<!\\)\|/).length, 7, row); // 5 cells + the outer edges
 });
+
+test("a guided plan says it wasn't researched, and survives a round trip", () => {
+  const meta = { url: "", audience: "freelancers", guided: true };
+  assert.deepEqual(parseKerfJson(kerfToJson(GAMING_KERF, meta)), { ...meta, kerf: GAMING_KERF });
+  assert.match(kerfToMarkdown(GAMING_KERF, { guided: true }), /Nothing here was researched/);
+  assert.doesNotMatch(kerfToMarkdown(GAMING_KERF, {}), /Nothing here was researched/);
+});

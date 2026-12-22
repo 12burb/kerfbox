@@ -2,33 +2,22 @@ import type { MetadataRoute } from "next";
 import { SITE_URL } from "@/lib/site";
 
 /**
- * Crawler policy. The marketing surface (`/`) is allow-all; the
- * interactive app routes are disallowed because they hold no static,
- * indexable content — they render browser-local state (the kerf you're
- * cutting, your localStorage archive) that means nothing to a crawler.
+ * Crawler policy. Everything meant to be taken is open to every crawler,
+ * AI ones included: the pages, the raw prompt and skill files, llms.txt,
+ * and the read-only API that agents use.
  *
- * `/api/openapi.json` is intentionally allowed — agent crawlers (and any
- * future LLM index) should be able to read the spec and learn how to
- * call us. We don't ship a public `/api/*` index for the same reason.
+ * Closed: the AI mode and saved plans, which only show what is in the
+ * visitor's own browser, and the endpoints that only answer POST.
  */
 export default function robots(): MetadataRoute.Robots {
-  const base = SITE_URL;
   return {
     rules: [
       {
         userAgent: "*",
-        allow: ["/", "/api/openapi.json"],
-        disallow: [
-          "/app",
-          "/app/*",
-          "/brief",
-          "/brief/*",
-          "/briefs",
-          "/api/",
-        ],
+        allow: ["/", "/api/openapi.json", "/api/library", "/api/guided"],
+        disallow: ["/app", "/brief/", "/briefs", "/api/"],
       },
     ],
-    sitemap: `${base}/sitemap.xml`,
-    host: base,
+    sitemap: `${SITE_URL}/sitemap.xml`,
   };
 }

@@ -1,12 +1,13 @@
+import type { Metadata } from "next";
+
 /**
- * Single source of truth for public site identity — URL, name, tagline,
- * social handles. Imported by metadata (app/layout.tsx), structured data
- * (JSON-LD), the OG image, the web manifest, robots, and the sitemap so
- * the brand never drifts between surfaces.
+ * Single source of truth for public site identity: URL, name, tagline and
+ * descriptions. Imported by metadata, structured data, the OG image, the web
+ * manifest, robots, the sitemap and llms.txt so they never drift apart.
  *
  * SITE_URL resolves from NEXT_PUBLIC_SITE_URL when set (so preview/staging
  * deployments self-canonicalize) and falls back to the production alias.
- * No trailing slash — callers append paths.
+ * No trailing slash: callers append paths.
  */
 export const SITE_URL = (
   process.env.NEXT_PUBLIC_SITE_URL ?? "https://kerfbox.vercel.app"
@@ -14,34 +15,52 @@ export const SITE_URL = (
 
 export const SITE_NAME = "kerf.box";
 
-export const SITE_TAGLINE = "Strategy is a cut, not a story";
+export const SITE_TAGLINE = "Where to start with marketing";
 
 export const SITE_DESCRIPTION =
-  "kerf.box maps where your category clusters, finds the narrow defensible cut, and ships a wedge with a structural moat. If the moat doesn't hold, the system refuses to ship.";
+  "Don't know where to start with marketing? Get a simple strategy and 7-day plan from a few questions, or take a free prompt or agent skill. No account, no AI key.";
+
+/** The hosted MCP server. */
+export const MCP_URL = `${SITE_URL}/api/mcp`;
 
 /**
  * Public contact / source surface. We deliberately route support through
- * the GitHub issue tracker rather than a personal inbox — no private email
+ * the GitHub issue tracker rather than a personal inbox, so no private email
  * ever lands in shipped markup or structured data.
  */
 export const REPO_URL = "https://github.com/12burb/kerfbox";
 export const ISSUES_URL = `${REPO_URL}/issues`;
 
-/** Keyword set for <meta keywords> and structured data. */
-export const SITE_KEYWORDS = [
-  "marketing strategy",
-  "positioning",
-  "go-to-market",
-  "category design",
-  "competitive moat",
-  "brand wedge",
-  "AI strategy tool",
-  "MCP server",
-  "Anthropic Claude",
-  "OpenAI",
-  "Gemini",
-  "Ollama",
-  "BYOK",
-  "kerf",
-  "kerf.box",
-];
+/**
+ * Metadata for an inner page. Without its own openGraph block a page
+ * inherits the home page's title and address, so a shared link to a prompt
+ * would show up as the home page.
+ */
+export function pageMetadata(page: {
+  title: string;
+  description: string;
+  path: string;
+  type?: "website" | "article";
+}): Metadata {
+  const { title, description, path } = page;
+  const images = [{ url: "/opengraph-image", width: 1200, height: 630, alt: `${SITE_NAME}: ${SITE_TAGLINE}` }];
+  return {
+    title,
+    description,
+    alternates: { canonical: path },
+    openGraph: { type: page.type ?? "website", siteName: SITE_NAME, locale: "en_US", url: path, title, description, images },
+    twitter: { card: "summary_large_image", title, description, images: [images[0].url] },
+  };
+}
+
+/** Breadcrumbs as structured data, home first. */
+export const breadcrumbs = (...trail: { name: string; path: string }[]) => ({
+  "@context": "https://schema.org",
+  "@type": "BreadcrumbList",
+  itemListElement: [{ name: SITE_NAME, path: "/" }, ...trail].map((c, i) => ({
+    "@type": "ListItem",
+    position: i + 1,
+    name: c.name,
+    item: SITE_URL + c.path,
+  })),
+});

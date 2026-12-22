@@ -27,7 +27,7 @@ export default function TermsPage() {
         <h1 className="serif text-3xl md:text-4xl mt-8 mb-2" style={{ fontWeight: 500 }}>
           Terms of use
         </h1>
-        <p className="mono text-[10px] uppercase tracking-widest mb-10" style={{ color: "#7a7a82" }}>
+        <p className="mono text-[10px] uppercase tracking-widest mb-10" style={{ color: "#8b8b94" }}>
           Last updated · {UPDATED}
         </p>
 
@@ -121,7 +121,7 @@ export default function TermsPage() {
             </p>
           </section>
 
-          <p className="text-xs" style={{ color: "#7a7a82" }}>
+          <p className="text-xs" style={{ color: "#8b8b94" }}>
             Questions about these terms? Reach us via{" "}
             <a
               href={ISSUES_URL}

@@ -42,7 +42,7 @@ export default function KerfDetailPage({
     return <div className="min-h-screen w-full" />;
   }
 
-  const meta = { url: entry.url, audience: entry.audience, demo: entry.demo };
+  const meta = { url: entry.url, audience: entry.audience, demo: entry.demo, guided: entry.guided };
   const when = new Date(entry.createdAt).toLocaleDateString("en-US", {
     month: "short",
     day: "numeric",
@@ -69,7 +69,7 @@ export default function KerfDetailPage({
                 style={{ color: MUTED }}
               >
                 {when}
-                {entry.demo ? " · demo data" : entry.url ? ` · ${entry.url}` : ""}
+                {entry.demo ? " · demo data" : entry.guided ? " · guided" : entry.url ? ` · ${entry.url}` : ""}
               </div>
             </div>
           </div>
@@ -122,11 +122,11 @@ function FallbackShell({ title, body }: { title: string; body: string }) {
             ← archive
           </Link>
           <Link
-            href="/app"
+            href="/start"
             className="inline-block mono text-[11px] uppercase tracking-widest px-3 py-2 border"
             style={{ borderColor: ACCENT_DIM, color: MUTED }}
           >
-            new kerf
+            new plan
           </Link>
         </div>
       </div>

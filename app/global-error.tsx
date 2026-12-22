@@ -15,7 +15,7 @@ const BG = "#0a0a0c";
 const INK = "#f5f1e8";
 const ACCENT = "#ff1744";
 const ACCENT_DIM = "#8a0a22";
-const MUTED = "#7a7a82";
+const MUTED = "#8b8b94";
 
 export default function GlobalError({
   error,

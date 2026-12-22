@@ -2,9 +2,14 @@
 /**
  * kerf.box MCP server.
  *
- * Exposes the Kerf method as MCP tools to MCP-aware agents (Claude Desktop,
- * Cursor, Continue, custom Agent SDK builds, etc.). All inference runs against
- * the kerf.box backend.
+ * Exposes kerf.box as MCP tools to MCP-aware agents (Claude Desktop, Cursor,
+ * Continue, custom Agent SDK builds, etc.). Everything runs against the
+ * kerf.box backend.
+ *
+ * Five tools need no key at all: get_questions, build_plan, check_strategy,
+ * search_library and get_library_item. They are passed straight through to
+ * the hosted MCP server (/api/mcp), so they never fall behind the site. If
+ * those are all you need, connect to that address and skip this package.
  *
  * kerf.box is account-free: there is NO API key to issue and no login. Live
  * inference runs on your OWN AI provider key (BYOK) — any provider — passed
@@ -134,13 +139,19 @@ if (
  * hosted /api/strategy is capped at 90s server-side. */
 const STRATEGY_TIMEOUT_MS = 150_000;
 const COPY_TIMEOUT_MS = 60_000;
+const HOSTED_TIMEOUT_MS = 30_000;
 
 /** fetch with a timeout and an error message that names the backend. */
-async function backendFetch(path: string, body: unknown, timeoutMs: number): Promise<Response> {
+async function backendFetch(
+  path: string,
+  body: unknown,
+  timeoutMs: number,
+  headers: Record<string, string> = authHeaders()
+): Promise<Response> {
   try {
     return await fetch(`${BASE_URL}${path}`, {
       method: "POST",
-      headers: authHeaders(),
+      headers,
       body: JSON.stringify(body),
       signal: AbortSignal.timeout(timeoutMs),
     });
@@ -312,6 +323,36 @@ async function generateCopy(args: {
   return json.copy;
 }
 
+type ToolResult = { content: { type: "text"; text: string }[]; isError?: boolean };
+
+/**
+ * Run one of the keyless tools on the hosted MCP server. The provider key is
+ * deliberately left out of these calls: nothing there needs it.
+ */
+async function callHosted(name: string, args: unknown): Promise<ToolResult> {
+  const res = await backendFetch(
+    "/api/mcp",
+    { jsonrpc: "2.0", id: 1, method: "tools/call", params: { name, arguments: args ?? {} } },
+    HOSTED_TIMEOUT_MS,
+    {
+      "Content-Type": "application/json",
+      Accept: "application/json, text/event-stream",
+      "User-Agent": `kerfbox-mcp/${PKG.version}`,
+    }
+  );
+  let reply: { result?: ToolResult; error?: unknown };
+  try {
+    reply = (await res.json()) as typeof reply;
+  } catch {
+    throw new Error(`/api/mcp failed (${res.status})`);
+  }
+  if (reply.result) return reply.result;
+  // JSON-RPC errors are {code, message}; a rate limit is a plain string.
+  const detail =
+    typeof reply.error === "string" ? reply.error : (reply.error as { message?: string } | undefined)?.message;
+  throw new Error(`/api/mcp failed (${res.status}): ${detail ?? "no result"}`);
+}
+
 /* ---------------------------------------------------------------------- */
 /* Argument schemas                                                        */
 /*                                                                         */
@@ -361,7 +402,86 @@ function parseArgs<T>(schema: z.ZodType<T>, args: unknown, toolName: string): T 
 /* whatever cut_kerf returns themselves.                                   */
 /* ---------------------------------------------------------------------- */
 
+const text = (description: string) => ({ type: "string", description });
+const texts = (description: string) => ({ type: "array", items: { type: "string" }, description });
+
+/** Tools that need no key. The hosted server does the work and checks the input. */
+const HOSTED_TOOLS = [
+  {
+    name: "get_questions",
+    description:
+      "Get the short questions behind a kerf.box starting plan, with a hint and an example for each. Use when " +
+      "someone doesn't know where to start with marketing. Ask the user the questions, then call build_plan. No key.",
+    inputSchema: { type: "object", properties: {} },
+  },
+  {
+    name: "build_plan",
+    description:
+      "Turn the user's own answers into a one-page marketing strategy with a 7-day calendar. No AI and no key. " +
+      "Refuses, with reasons, when a competitor could copy the idea and lose nothing. Never make an answer up.",
+    inputSchema: {
+      type: "object",
+      properties: {
+        name: text("What it's called."),
+        what: text("Finishes '{name} is ...'."),
+        audience: text("Finishes 'It's for ...'."),
+        problem: text("Finishes 'They struggle to ...'."),
+        rivals: texts("Two to eight things people use instead."),
+        rivals_pattern: text("Finishes 'Most options ...'."),
+        difference: text("Finishes 'Unlike them, {name} ...'."),
+        proof: texts("Two to five facts that are true today."),
+        hardest_rival: text("The one from rivals that would find it hardest to copy this."),
+        hardest_because: text("What that rival would lose by copying it."),
+        platforms: texts("One to four places these people already are, like LinkedIn, Email or In person."),
+        why_now: text("Optional. Finishes 'It matters now because ...'."),
+        heard: text("Optional. Something a real person said about the problem."),
+      },
+      required: [
+        "name", "what", "audience", "problem", "rivals", "rivals_pattern", "difference", "proof",
+        "hardest_rival", "hardest_because", "platforms",
+      ],
+    },
+  },
+  {
+    name: "check_strategy",
+    description:
+      "Test one idea: would a named competitor lose something by copying it? Returns pass or refused with what's " +
+      "missing. Judges the reasoning, not the facts. No key.",
+    inputSchema: {
+      type: "object",
+      properties: {
+        promise: text("What the user does that others don't."),
+        competitor: text("The one competitor most likely to copy it, by name."),
+        because: text("What that competitor would lose by copying it."),
+      },
+      required: ["promise", "competitor", "because"],
+    },
+  },
+  {
+    name: "search_library",
+    description:
+      "Search kerf.box's free marketing prompts and agent skills in plain words. Leave query empty to list " +
+      "everything. Call get_library_item for the full text. No key.",
+    inputSchema: {
+      type: "object",
+      properties: {
+        query: text("What the user wants to do, like 'homepage headline'."),
+        stage: { type: "string", enum: ["start", "look", "gap", "say", "show", "check"] },
+        kind: { type: "string", enum: ["prompt", "skill"] },
+      },
+    },
+  },
+  {
+    name: "get_library_item",
+    description:
+      "Get the full text of one prompt or skill by its slug. Fill in its [BLANKS], ask the user for the rest, then " +
+      "do the work it describes. No key.",
+    inputSchema: { type: "object", properties: { slug: text("From search_library.") }, required: ["slug"] },
+  },
+];
+
 const TOOLS = [
+  ...HOSTED_TOOLS,
   {
     name: "cut_kerf",
     description:
@@ -455,6 +575,7 @@ server.setRequestHandler(ListToolsRequestSchema, async () => ({ tools: TOOLS }))
 server.setRequestHandler(CallToolRequestSchema, async (req) => {
   const { name, arguments: args } = req.params;
   try {
+    if (HOSTED_TOOLS.some((t) => t.name === name)) return await callHosted(name, args);
     let result: unknown;
     switch (name) {
       case "cut_kerf":

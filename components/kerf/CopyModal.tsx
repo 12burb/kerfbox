@@ -19,18 +19,20 @@ type Props = {
   onRetry?: () => void;
   /** No key: the copy is one canned sample, the same for every entry. */
   demo?: boolean;
+  /** No AI: a first draft joined from the strategy's own lines. */
+  template?: boolean;
 };
 
-function buildFullCopy(entry: CalendarEntry, copy: Copy): string {
+function buildFullCopy(copy: Copy): string {
   const parts: string[] = [];
-  parts.push(`${entry.platform} · ${entry.day} · ${entry.time}`);
-  parts.push("");
   parts.push(copy.hook);
-  parts.push("");
-  parts.push(copy.caption);
+  if (copy.caption) {
+    parts.push("");
+    parts.push(copy.caption);
+  }
   if (copy.cta) {
     parts.push("");
-    parts.push(`→ ${copy.cta}`);
+    parts.push(copy.cta);
   }
   if (copy.hashtags && copy.hashtags.length > 0) {
     parts.push("");
@@ -75,9 +77,9 @@ function CopyButton({
   );
 }
 
-export default function CopyModal({ entry, copy, loading, error, onClose, onRetry, demo }: Props) {
+export default function CopyModal({ entry, copy, loading, error, onClose, onRetry, demo, template }: Props) {
   const platform = platformStyle(entry.platform);
-  const fullCopy = copy ? buildFullCopy(entry, copy) : "";
+  const fullCopy = copy ? buildFullCopy(copy) : "";
   const closeBtnRef = useRef<HTMLButtonElement | null>(null);
   const dialogRef = useRef<HTMLDivElement | null>(null);
   const previouslyFocused = useRef<HTMLElement | null>(null);
@@ -212,10 +214,18 @@ export default function CopyModal({ entry, copy, loading, error, onClose, onRetr
                   page to write each post.
                 </p>
               )}
+              {template && (
+                <div className="space-y-3 text-sm">
+                  <p><strong>Today&rsquo;s job:</strong> {entry.post_idea}</p>
+                  <p className="p-3" style={{ border: `1px dashed ${ACCENT_DIM}` }}>
+                    A first draft joined from your strategy&rsquo;s own lines. Say it your way before you post it.
+                  </p>
+                </div>
+              )}
               <div>
                 <div className="flex items-center justify-between mb-3">
                   <div className="mono text-[10px] uppercase tracking-widest" style={{ color: ACCENT }}>
-                    ⎯ Hook
+                    ⎯ First line
                   </div>
                   <CopyButton text={copy.hook} />
                 </div>
@@ -224,24 +234,26 @@ export default function CopyModal({ entry, copy, loading, error, onClose, onRetr
                 </div>
               </div>
 
-              <div>
-                <div className="flex items-center justify-between mb-3">
-                  <div className="mono text-[10px] uppercase tracking-widest" style={{ color: ACCENT }}>
-                    ⎯ Caption
+              {copy.caption && (
+                <div>
+                  <div className="flex items-center justify-between mb-3">
+                    <div className="mono text-[10px] uppercase tracking-widest" style={{ color: ACCENT }}>
+                      ⎯ The rest
+                    </div>
+                    <CopyButton text={copy.caption} />
                   </div>
-                  <CopyButton text={copy.caption} />
+                  <div
+                    className="text-base leading-relaxed whitespace-pre-wrap p-4"
+                    style={{ background: BG, border: `1px solid ${ACCENT_DIM}` }}
+                  >
+                    {copy.caption}
+                  </div>
                 </div>
-                <div
-                  className="text-base leading-relaxed whitespace-pre-wrap p-4"
-                  style={{ background: BG, border: `1px solid ${ACCENT_DIM}` }}
-                >
-                  {copy.caption}
-                </div>
-              </div>
+              )}
 
               <div>
                 <div className="mono text-[10px] uppercase tracking-widest mb-3" style={{ color: ACCENT }}>
-                  ⎯ Visual Direction
+                  ⎯ What to show
                 </div>
                 <p className="text-sm leading-relaxed" style={{ color: MUTED }}>
                   {copy.visual_direction}
@@ -276,10 +288,10 @@ export default function CopyModal({ entry, copy, loading, error, onClose, onRetr
               {copy.cta && (
                 <div className="pt-6" style={{ borderTop: `1px dashed ${ACCENT_DIM}` }}>
                   <div className="mono text-[10px] uppercase tracking-widest mb-2" style={{ color: MUTED }}>
-                    CTA
+                    Last line
                   </div>
                   <div className="mono text-sm" style={{ color: INK }}>
-                    → {copy.cta}
+                    {copy.cta}
                   </div>
                 </div>
               )}

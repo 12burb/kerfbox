@@ -11,7 +11,7 @@ export const metadata: Metadata = {
 };
 
 // Last substantive revision. Bump when the practices below change.
-const UPDATED = "July 2026";
+const UPDATED = "December 2026";
 
 export default function PrivacyPage() {
   return (
@@ -28,7 +28,7 @@ export default function PrivacyPage() {
         <h1 className="serif text-3xl md:text-4xl mt-8 mb-2" style={{ fontWeight: 500 }}>
           Privacy
         </h1>
-        <p className="mono text-[10px] uppercase tracking-widest mb-10" style={{ color: "#7a7a82" }}>
+        <p className="mono text-[10px] uppercase tracking-widest mb-10" style={{ color: "#8b8b94" }}>
           Last updated · {UPDATED}
         </p>
 
@@ -65,6 +65,16 @@ export default function PrivacyPage() {
                 servers. They live on the device that created them; clearing your
                 browser storage removes them. To move a kerf elsewhere, export it
                 as JSON and import it on another device.
+              </li>
+              <li>
+                <strong>So do your guided answers.</strong> The questions at{" "}
+                <Link href="/start" style={{ color: "#ff1744" }}>
+                  /start
+                </Link>{" "}
+                are worked out in your browser and sent nowhere. If you or your
+                agent use the API or the MCP server instead, the answers reach our
+                server for as long as it takes to reply, and aren&apos;t stored or
+                logged.
               </li>
               <li>
                 <strong>Transient request metadata.</strong> To operate per-IP
@@ -151,7 +161,7 @@ export default function PrivacyPage() {
             </p>
           </section>
 
-          <p className="text-xs" style={{ color: "#7a7a82" }}>
+          <p className="text-xs" style={{ color: "#8b8b94" }}>
             This notice may change as the product matures. Material changes will be
             reflected in the &ldquo;last updated&rdquo; date above. This is a beta
             service provided as-is and is not a substitute for formal legal advice

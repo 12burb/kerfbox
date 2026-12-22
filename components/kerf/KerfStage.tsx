@@ -5,6 +5,7 @@ import { Check, ChevronRight, Copy as CopyIcon, Download, Quote, Shield } from "
 import { ACCENT, ACCENT_DIM, BG_2, BG_3, INK, MUTED, platformStyle } from "./shared";
 import type { Kerf, CalendarEntry } from "@/lib/schema";
 import { DEMO_NOTICE, kerfSlug, kerfToMarkdown, downloadText, type KerfMeta } from "@/lib/export";
+import { GUIDED_NOTICE } from "@/lib/guided";
 
 type Props = {
   kerf: Kerf;
@@ -88,14 +89,19 @@ export default function KerfStage({
           {DEMO_NOTICE} Run with your own AI key to cut one for your product.
         </p>
       )}
+      {meta?.guided && (
+        <p className="mb-8 p-4 text-sm" style={{ border: `1px dashed ${ACCENT_DIM}`, color: INK }}>
+          {GUIDED_NOTICE}
+        </p>
+      )}
       {/* Masthead */}
       <div
-        className="flex items-end justify-between mb-10 pb-6"
+        className="flex flex-col md:flex-row items-start md:items-end justify-between gap-6 mb-10 pb-6"
         style={{ borderBottom: `1px solid ${ACCENT_DIM}` }}
       >
         <div>
           <div className="mono text-[10px] uppercase tracking-widest mb-2" style={{ color: ACCENT }}>
-            The Kerf{dateLabel ? ` · ${dateLabel}` : ""}
+            Your strategy{dateLabel ? ` · ${dateLabel}` : ""}
           </div>
           <h2 className="serif text-2xl md:text-3xl" style={{ fontWeight: 400 }}>
             {kerf.company_summary}
@@ -128,13 +134,13 @@ export default function KerfStage({
         <div className="grid md:grid-cols-12 gap-8 mb-16">
           <div className="md:col-span-2">
             <div className="mono text-[10px] uppercase tracking-widest" style={{ color: ACCENT }}>
-              ⎯ 01 / Cluster Map
+              ⎯ 01 / Everyone else
             </div>
             <div className="mono text-[10px] mt-2" style={{ color: MUTED }}>
-              where everyone is
+              what people pick today
             </div>
           </div>
-          <div className="md:col-span-10 grid md:grid-cols-2 gap-4">
+          <div className={`md:col-span-10 grid gap-4 ${kerf.cluster_map.length > 1 ? "md:grid-cols-2" : ""}`}>
             {kerf.cluster_map.map((c, i) => (
               <div
                 key={i}
@@ -142,7 +148,7 @@ export default function KerfStage({
                 style={{ background: BG_2, border: `1px solid ${ACCENT_DIM}` }}
               >
                 <div className="mono text-[10px] uppercase tracking-widest mb-2" style={{ color: ACCENT }}>
-                  Cluster {String(i + 1).padStart(2, "0")}
+                  {kerf.cluster_map.length > 1 ? `Group ${String(i + 1).padStart(2, "0")}` : "Group"}
                 </div>
                 <h5 className="serif text-xl mb-2 leading-tight" style={{ fontWeight: 600 }}>
                   {c.cluster}
@@ -171,10 +177,10 @@ export default function KerfStage({
       <div className="grid md:grid-cols-12 gap-8 mb-16">
         <div className="md:col-span-2">
           <div className="mono text-[10px] uppercase tracking-widest" style={{ color: ACCENT }}>
-            ⎯ 02 / The Cut
+            ⎯ 02 / Your gap
           </div>
           <div className="mono text-[10px] mt-2" style={{ color: MUTED }}>
-            between the clusters
+            the kerf: the space they leave
           </div>
         </div>
         <div className="md:col-span-10">
@@ -202,10 +208,10 @@ export default function KerfStage({
       <div className="grid md:grid-cols-12 gap-8 mb-16">
         <div className="md:col-span-2">
           <div className="mono text-[10px] uppercase tracking-widest" style={{ color: ACCENT }}>
-            ⎯ 03 / The Wedge
+            ⎯ 03 / What to say
           </div>
           <div className="mono text-[10px] mt-2" style={{ color: MUTED }}>
-            what fits the cut
+            the wedge: your line, and why it lasts
           </div>
         </div>
         <div className="md:col-span-10">
@@ -214,7 +220,7 @@ export default function KerfStage({
             style={{ background: BG_2, border: `1px solid ${ACCENT_DIM}` }}
           >
             <div className="mono text-[10px] uppercase tracking-widest mb-3" style={{ color: ACCENT }}>
-              Claim
+              Your line
             </div>
             <p className="serif text-2xl md:text-3xl leading-tight mb-6" style={{ fontWeight: 600 }}>
               {kerf.wedge.claim}
@@ -248,7 +254,7 @@ export default function KerfStage({
             <div className="flex items-center gap-2 mb-3">
               <Shield size={14} style={{ color: ACCENT }} />
               <div className="mono text-[10px] uppercase tracking-widest" style={{ color: ACCENT }}>
-                Moat — why competitors can&rsquo;t follow
+                The moat: why it&rsquo;s hard to copy
               </div>
             </div>
             <p className="text-sm md:text-base leading-relaxed" style={{ color: INK }}>
@@ -266,7 +272,7 @@ export default function KerfStage({
               ⎯ 04 / Signals
             </div>
             <div className="mono text-[10px] mt-2" style={{ color: MUTED }}>
-              receipts
+              what it&rsquo;s based on
             </div>
           </div>
           <div className="md:col-span-10 space-y-3">
@@ -316,10 +322,10 @@ export default function KerfStage({
           style={{ borderBottom: `1px solid ${ACCENT_DIM}` }}
         >
           <h4 className="mono text-xs uppercase tracking-widest" style={{ color: ACCENT }}>
-            ⎯ 05 / Concepts
+            ⎯ 05 / Three ideas
           </h4>
           <span className="mono text-[10px]" style={{ color: MUTED }}>
-            03 ideas — each embodies the wedge
+            each one shows your difference
           </span>
         </div>
         <div className="grid md:grid-cols-3 gap-4">
@@ -330,7 +336,7 @@ export default function KerfStage({
               style={{ background: BG_2, border: `1px solid ${ACCENT_DIM}` }}
             >
               <div className="mono text-[10px] uppercase tracking-widest mb-4" style={{ color: ACCENT }}>
-                Concept {String(i + 1).padStart(2, "0")}
+                Idea {String(i + 1).padStart(2, "0")}
               </div>
               <h5 className="serif text-2xl mb-4 leading-tight" style={{ fontWeight: 600 }}>
                 {c.name}
@@ -340,17 +346,21 @@ export default function KerfStage({
               </p>
               <div className="pt-4 mt-4" style={{ borderTop: `1px dashed ${ACCENT_DIM}` }}>
                 <div className="mono text-[10px] uppercase tracking-widest mb-2" style={{ color: ACCENT }}>
-                  Embodies the wedge
+                  How it shows your difference
                 </div>
                 <p className="text-xs leading-relaxed mb-3" style={{ color: INK }}>
                   {c.embodies_wedge}
                 </p>
-                <div className="mono text-[10px] uppercase tracking-widest mb-2" style={{ color: MUTED }}>
-                  Why now
-                </div>
-                <p className="text-xs leading-relaxed" style={{ color: MUTED }}>
-                  {c.why_now}
-                </p>
+                {c.why_now && (
+                  <>
+                    <div className="mono text-[10px] uppercase tracking-widest mb-2" style={{ color: MUTED }}>
+                      Why now
+                    </div>
+                    <p className="text-xs leading-relaxed" style={{ color: MUTED }}>
+                      {c.why_now}
+                    </p>
+                  </>
+                )}
               </div>
             </div>
           ))}
@@ -364,10 +374,10 @@ export default function KerfStage({
           style={{ borderBottom: `1px solid ${ACCENT_DIM}` }}
         >
           <h4 className="mono text-xs uppercase tracking-widest" style={{ color: ACCENT }}>
-            ⎯ 06 / 7-Day Calendar
+            ⎯ 06 / 7-day plan
           </h4>
           <span className="mono text-[10px]" style={{ color: MUTED }}>
-            {interactive ? "click an entry → generate copy" : "preview · 7 platform-ready posts"}
+            {interactive ? (meta?.guided ? "pick a day for a first draft" : "pick a day to write the post") : "seven days"}
           </span>
         </div>
         <div className="space-y-1">
@@ -375,12 +385,12 @@ export default function KerfStage({
             const platform = platformStyle(entry.platform);
             const conceptIdx = kerf.concepts.findIndex((c) => c.id === entry.concept_id);
             const rowClasses = interactive
-              ? "w-full text-left p-4 md:p-5 grid grid-cols-12 gap-4 items-center group transition-all hover:translate-x-1"
+              ? "w-full text-left p-4 md:p-5 grid grid-cols-12 gap-x-4 gap-y-3 items-center group transition-all hover:translate-x-1"
               : "w-full text-left p-4 md:p-5 grid grid-cols-12 gap-4 items-center";
             const rowStyle = { background: BG_2, border: `1px solid ${ACCENT_DIM}` };
             const inner = (
               <>
-                <div className="col-span-2 md:col-span-1">
+                <div className="col-span-5 md:col-span-1">
                   <div className="serif text-2xl leading-none" style={{ fontWeight: 600 }}>
                     {entry.day}
                   </div>
@@ -388,7 +398,7 @@ export default function KerfStage({
                     {entry.time}
                   </div>
                 </div>
-                <div className="col-span-3 md:col-span-2">
+                <div className="col-span-7 md:col-span-2 text-right md:text-left">
                   <div
                     className="mono text-[10px] uppercase tracking-widest px-2 py-1 inline-block"
                     style={{ background: platform.bg, color: platform.fg }}
@@ -396,13 +406,13 @@ export default function KerfStage({
                     {platform.label}
                   </div>
                 </div>
-                <div className="col-span-7 md:col-span-7 min-w-0">
-                  <div className="text-sm md:text-base mb-1 truncate md:whitespace-normal">
+                <div className="col-span-12 md:col-span-7 min-w-0">
+                  <div className="text-sm md:text-base mb-1">
                     {entry.post_idea}
                   </div>
                   <div className="mono text-[11px] flex items-start gap-2" style={{ color: MUTED }}>
                     <span style={{ color: ACCENT }}>↳</span>
-                    <span className="truncate md:whitespace-normal">{entry.rationale}</span>
+                    <span>{entry.rationale}</span>
                   </div>
                 </div>
                 <div className="hidden md:flex col-span-1 items-center justify-center">
@@ -410,10 +420,10 @@ export default function KerfStage({
                     className="mono text-[10px] px-2 py-1"
                     style={{ background: BG_3, color: MUTED }}
                   >
-                    C{conceptIdx + 1}
+                    {`Idea ${conceptIdx + 1}`}
                   </span>
                 </div>
-                <div className="col-span-12 md:col-span-1 flex justify-end">
+                <div className="hidden md:flex md:col-span-1 justify-end">
                   {interactive ? (
                     <ChevronRight
                       size={18}
@@ -447,16 +457,6 @@ export default function KerfStage({
             );
           })}
         </div>
-      </div>
-
-      {/* Footer closer */}
-      <div className="text-center pt-10" style={{ borderTop: `1px dashed ${ACCENT_DIM}` }}>
-        <p className="serif italic text-2xl md:text-3xl mb-2" style={{ fontWeight: 300 }}>
-          Strategy is not a story.
-        </p>
-        <p className="serif text-2xl md:text-3xl" style={{ fontWeight: 600, color: ACCENT }}>
-          Strategy is a cut.
-        </p>
       </div>
     </div>
   );

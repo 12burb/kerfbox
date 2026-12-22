@@ -13,12 +13,18 @@
   --bg-2: #121215;
   --bg-3: #1a1a1f;
   --ink: #f5f1e8;
-  --muted: #7a7a82;
+  --muted: #8b8b94;
 
   --background: var(--bg);
   --foreground: var(--ink);
   --border: var(--accent-dim);
   --radius: 0;
+}
+
+html { scroll-behavior: smooth; }
+@media (prefers-reduced-motion: reduce) {
+  html { scroll-behavior: auto; }
+  .reveal { animation: none !important; }
 }
 
 html, body {
@@ -69,7 +75,10 @@ body {
     font-family: var(--font-jetbrains-mono), monospace;
   }
   .input-field:focus { border-color: #ff1744; }
-  .input-field::placeholder { color: #7a7a82; }
+  .input-field::placeholder { color: #8b8b94; }
+
+  /* The real checkbox or radio is visually hidden, so show its focus here. */
+  .guided-choice:focus-within { outline: 2px solid #f5f1e8; outline-offset: 2px; }
 
   .btn-red {
     background: #ff1744;

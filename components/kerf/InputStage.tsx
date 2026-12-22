@@ -68,23 +68,16 @@ export default function InputStage({
     <div className="relative">
       <div className="grid md:grid-cols-12 gap-8 items-end mb-16">
         <div className="md:col-span-8">
-          <div className="mono text-xs uppercase tracking-widest mb-4" style={{ color: ACCENT }}>
-            ⎯ 01 / Cut
-          </div>
-          <h1 className="serif leading-[0.92] text-5xl md:text-7xl" style={{ fontWeight: 300 }}>
-            Strategy is a <em style={{ color: ACCENT, fontStyle: "italic", fontWeight: 400 }}>cut</em>,
-            <br />
-            not a <span style={{ fontWeight: 600 }}>story</span>.
-            <br />
-            Find the kerf.
+          <h1 className="serif leading-[1.02] text-4xl md:text-6xl" style={{ fontWeight: 400 }}>
+            Let AI research your <em style={{ color: ACCENT, fontStyle: "italic" }}>strategy</em>.
           </h1>
         </div>
         <div className="md:col-span-4">
           <p className="text-sm leading-relaxed" style={{ color: MUTED }}>
-            Drop a URL, one line about your audience, and a key from any AI provider — Claude,
-            OpenAI, Gemini, Kimi, Qwen, DeepSeek, Groq, OpenRouter, even a local Ollama. In under
-            90 seconds you get a cluster map, the kerf between clusters, a wedge with a structural
-            moat, and a 7-day calendar. If the moat doesn&rsquo;t hold, the system refuses to ship.
+            Give it a web address, one line about who it&rsquo;s for, and your own AI key. In about 90
+            seconds you get what competitors do the same, the gap they leave, a line to use and a 7-day
+            plan. If a competitor could simply copy it, it&rsquo;s refused and you&rsquo;re told why. No key?{" "}
+            <a href="/start" className="underline" style={{ color: ACCENT }}>Answer a few questions instead</a>.
           </p>
         </div>
       </div>
@@ -140,7 +133,7 @@ export default function InputStage({
           >
             <KeyRound size={12} />
             03 · Your AI provider (BYOK) ·{" "}
-            <span style={{ color: ACCENT }}>any key works — or run the demo with none</span>
+            <span style={{ color: ACCENT }}>any provider works</span>
             <a
               href="/help"
               className="inline-flex items-center gap-1 underline decoration-dotted"
@@ -292,23 +285,23 @@ export default function InputStage({
                 : `Add your ${preset.label} key to run live — or use the demo below.`
             }
           >
-            <Play size={14} fill="currentColor" /> Cut a kerf
+            <Play size={14} fill="currentColor" /> Make the strategy
           </button>
           <button
             onClick={() => onRun(true)}
             className="mono text-xs uppercase tracking-widest underline decoration-dotted underline-offset-4"
             style={{ color: MUTED }}
           >
-            or · run with demo data (no key needed)
+            or see a sample result (no key needed)
           </button>
         </div>
       </div>
 
       <div className="grid md:grid-cols-3 gap-4 mt-12">
         {[
-          { tag: "Cluster map", text: "Maps where the category clusters today, by named competitor. Live web research on Anthropic keys; model knowledge on everything else." },
-          { tag: "The kerf", text: "Names the narrow defensible cut between the clusters. With proof and a structural moat." },
-          { tag: "Refusal rule", text: "If the moat doesn't reference a competitor and a structural reason, the run is refused with a reason." },
+          { tag: "Everyone else", text: "Groups your competitors, by name, by what they all do the same. Live web research with Anthropic keys, the model's own knowledge with the rest." },
+          { tag: "Your gap", text: "Names the narrow space between them that you could own (the kerf), with proof." },
+          { tag: "One strict rule", text: "If a named competitor could copy it and lose nothing, the run is refused with a reason." },
         ].map((x, i) => (
           <div key={i} className="p-5 border dash-border" style={{ borderColor: ACCENT_DIM, borderBottom: 0 }}>
             <div className="mono text-[10px] uppercase tracking-widest mb-2" style={{ color: ACCENT }}>

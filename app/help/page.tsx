@@ -1,131 +1,112 @@
 import Link from "next/link";
-import type { Metadata } from "next";
-import { ACCENT, ACCENT_DIM, BG_2, MUTED } from "@/components/kerf/shared";
+import CopyBlock from "@/components/site/CopyBlock";
+import { H2, JsonLd, PageTitle, Shell, TextLink } from "@/components/site/Shell";
+import { ACCENT, ACCENT_DIM, BG_2, BODY, INK as FG, MUTED } from "@/components/kerf/shared";
 import { PROVIDER_LIST } from "@/lib/providers";
-import { SITE_NAME, ISSUES_URL } from "@/lib/site";
+import { ISSUES_URL, breadcrumbs, pageMetadata } from "@/lib/site";
 
 export const dynamic = "force-static";
 
-export const metadata: Metadata = {
-  title: "Help — how to use kerf.box",
+export const metadata = pageMetadata({
+  title: "Help: how to use kerf.box",
   description:
-    "How to cut your first kerf: run the free demo, bring a key from any AI provider (Claude, OpenAI, Gemini, Kimi, Qwen, DeepSeek, Groq, OpenRouter, Ollama), or connect your agent over MCP.",
-  alternates: { canonical: "/help" },
-};
+    "How the guided questions, prompts, skills and agent connection work, why a strategy can be refused, and how to set up the optional AI mode with your own key.",
+  path: "/help",
+});
 
-const FG = "#f5f1e8";
+/** The words that turn up in a plan, in everyday language. */
+const WORDS = [
+  ["Kerf", "The gap between your competitors that you can honestly own. It's a woodworking word for the slot a saw makes."],
+  ["Wedge", "What you say about that gap: your line, and the proof behind it."],
+  ["Moat", "Why a competitor would find it hard to copy you. It has to cost them something."],
+];
 
 /**
- * The user guide. Server-rendered and static; the provider walkthrough
- * table is generated from PROVIDER_LIST so it stays true to the code —
- * adding a provider in lib/providers.ts updates this page automatically.
+ * The user guide. Server-rendered and static; the provider table is generated
+ * from PROVIDER_LIST, so adding a provider in lib/providers.ts updates it.
  */
 export default function HelpPage() {
   return (
-    <div className="min-h-screen w-full">
-      <div className="max-w-3xl mx-auto px-6 md:px-10 py-12 md:py-20">
-        <Link
-          href="/"
-          className="mono text-[10px] uppercase tracking-widest"
-          style={{ color: ACCENT }}
-        >
-          ← kerf.box
-        </Link>
-
-        <h1 className="serif text-3xl md:text-4xl mt-8 mb-2" style={{ fontWeight: 500 }}>
-          How to use kerf.box
-        </h1>
-        <p className="mono text-[10px] uppercase tracking-widest mb-10" style={{ color: MUTED }}>
-          free · account-free · bring any AI key
-        </p>
-
-        <div className="space-y-12 text-sm leading-relaxed" style={{ color: "#cfc8ba" }}>
-          {/* THREE WAYS */}
+    <Shell>
+      <JsonLd data={breadcrumbs({ name: "Help", path: "/help" })} />
+      <PageTitle title="How to use kerf.box">
+        <p>Take what you need and go. You don&rsquo;t need an account, and you only need an AI key for the last part of this page.</p>
+      </PageTitle>
+        <div className="space-y-14 text-base leading-relaxed" style={{ color: BODY }}>
           <section>
-            <h2 className="serif text-xl mb-4" style={{ fontWeight: 500, color: FG }}>
-              Three ways to run it
-            </h2>
-            <ol className="space-y-4 list-decimal pl-5">
-              <li>
-                <strong style={{ color: FG }}>No key — demo mode.</strong> Open{" "}
-                <Link href="/app" style={{ color: ACCENT }}>
-                  the app
-                </Link>{" "}
-                and click <em>run with demo data</em>. You get a full, real kerf
-                (canned) so you can see exactly what the output looks like before
-                bringing a key. Copy generation works in demo mode too.
-              </li>
-              <li>
-                <strong style={{ color: FG }}>Your own AI key (BYOK).</strong> Pick
-                a provider in the app — Anthropic, OpenAI, Gemini, Kimi, Qwen,
-                DeepSeek, Groq, OpenRouter, a local Ollama, or any custom
-                OpenAI-compatible endpoint — paste your key, and cut live kerfs.
-                You pay your provider directly for tokens; {SITE_NAME} charges
-                nothing and never sees your key beyond the single request it rides
-                on.
-              </li>
-              <li>
-                <strong style={{ color: FG }}>From your agent (MCP or HTTP).</strong>{" "}
-                Add <code className="mono">npx -y github:12burb/kerfbox#mcp</code> to Claude
-                Desktop, Cursor, or any MCP client — or call the open HTTP API
-                directly. Details below.
-              </li>
-            </ol>
+            <H2>Four ways to use it</H2>
+            <ul className="space-y-3 list-disc pl-5">
+              <li><TextLink href="/start">Answer the questions</TextLink>. You get a one-page strategy and a 7-day plan. No AI.</li>
+              <li><TextLink href="/prompts">Copy a prompt</TextLink>. Paste it into any AI chat for one job, like a bio or a homepage.</li>
+              <li><TextLink href="/skills">Add a skill</TextLink>. Your AI agent then knows how to do that job every time.</li>
+              <li><TextLink href="/agents">Connect your agent</TextLink>. It can then use all of this by itself.</li>
+            </ul>
           </section>
 
-          {/* FIRST KERF */}
           <section>
-            <h2 className="serif text-xl mb-4" style={{ fontWeight: 500, color: FG }}>
-              Cut your first kerf (90 seconds)
-            </h2>
+            <H2>Why was my strategy refused?</H2>
+            <p className="mb-3">
+              kerf.box has one strict rule: a named competitor has to lose something by copying you. That could be money, a
+              promise they&rsquo;ve made, customers they&rsquo;d annoy, or a product they&rsquo;d have to rebuild.
+              &ldquo;We&rsquo;ll do it better&rdquo; and &ldquo;we were first&rdquo; don&rsquo;t count.
+            </p>
+            <p>
+              If you&rsquo;re stuck, use the prompt{" "}
+              <TextLink href="/prompts/why-they-cant-copy">Check that rivals can&rsquo;t just copy you</TextLink>. The rule
+              checks your reasoning. It can&rsquo;t check whether what you say about a competitor is true.
+            </p>
+          </section>
+
+          <section>
+            <H2>The odd words</H2>
+            <dl className="space-y-3">
+              {WORDS.map(([word, meaning]) => (
+                <div key={word}>
+                  <dt className="inline" style={{ color: FG, fontWeight: 600 }}>{word}: </dt>
+                  <dd className="inline">{meaning}</dd>
+                </div>
+              ))}
+            </dl>
+          </section>
+
+          <section>
+            <H2>Keeping and moving a plan</H2>
+            <p>
+              Copy it, download it as a text file, or save it in this browser and find it under{" "}
+              <TextLink href="/briefs">Saved plans</TextLink>. To open it on another device, export the JSON file and
+              import it there. Clearing your browser&rsquo;s data deletes saved plans.
+            </p>
+          </section>
+
+          <section>
+            <H2 id="ai-mode">The AI mode</H2>
+            <p className="mb-3">
+              <TextLink href="/app">The AI mode</TextLink> researches a brand from its web address and writes the strategy
+              for you. It runs on your own AI key, and you pay your provider for what you use.
+            </p>
             <ol className="space-y-2 list-decimal pl-5">
-              <li>
-                Open{" "}
-                <Link href="/app" style={{ color: ACCENT }}>
-                  kerfbox.vercel.app/app
-                </Link>
-                .
-              </li>
-              <li>Drop the product URL you want positioned.</li>
-              <li>
-                Describe the audience in one line — the tighter the audience, the
-                sharper the cut.
-              </li>
-              <li>
-                Pick your AI provider, paste your key (saved in your browser only),
-                and hit <em>Cut a kerf</em>.
-              </li>
-              <li>
-                Watch the run stream in: cluster map → kerf → wedge → 7-day
-                calendar. Click any calendar entry to generate platform-ready copy.
-              </li>
-              <li>
-                Save it to your browser archive, or export as JSON / markdown for
-                Notion, Linear, or Slack.
-              </li>
+              <li>Give it the web address and one line about who it&rsquo;s for. The narrower, the better.</li>
+              <li>Pick your AI provider and paste your key. It&rsquo;s saved in your browser only.</li>
+              <li>Wait about 90 seconds, then pick any day in the plan to have that post written.</li>
             </ol>
-            <p className="mt-4">
-              If the run is <strong style={{ color: FG }}>refused</strong>, that is
-              the product working: the moat did not name a competitor with a
-              structural reason they can&apos;t follow. The refusal message tells
-              you what was missing — tighten the audience or pick a more specific
-              URL and run again.
+            <p className="mt-3">
+              Without a key you can see a sample result. It&rsquo;s about a made-up gaming studio, and its numbers are
+              invented.
             </p>
           </section>
 
           {/* PROVIDER TABLE */}
           <section>
-            <h2 className="serif text-xl mb-4" style={{ fontWeight: 500, color: FG }}>
-              Getting a key, per provider
-            </h2>
+            <H2>
+              Getting a key, by provider
+            </H2>
             <p className="mb-4">
               Every provider below plugs straight in. One difference worth knowing:{" "}
               <strong style={{ color: FG }}>
-                Anthropic keys are the only ones that run live web research
-              </strong>{" "}
-              (signals come back with clickable citations). Every other provider
-              cuts the kerf from model knowledge — still structured, still subject
-              to the refusal rule, but without fresh citations.
+                only Anthropic keys search the web
+              </strong>
+              , with links to what they found. Every other provider works from what
+              the model already knows, so its strategies come without sources.
             </p>
             <div className="overflow-x-auto">
               <table className="w-full text-left" style={{ borderColor: ACCENT_DIM }}>
@@ -191,9 +172,9 @@ export default function HelpPage() {
 
           {/* OLLAMA / LOCAL */}
           <section>
-            <h2 className="serif text-xl mb-4" style={{ fontWeight: 500, color: FG }}>
+            <H2>
               Ollama &amp; local models
-            </h2>
+            </H2>
             <p className="mb-3">
               Ollama and custom endpoints work with one caveat:{" "}
               <strong style={{ color: FG }}>
@@ -221,68 +202,51 @@ cd kerfbox && pnpm install && pnpm dev
             </p>
           </section>
 
-          {/* AGENTS */}
           <section>
-            <h2 className="serif text-xl mb-4" style={{ fontWeight: 500, color: FG }}>
-              For agents: MCP and HTTP
-            </h2>
+            <H2 id="agents">The AI mode from your agent</H2>
             <p className="mb-3">
-              The MCP server exposes <code className="mono">cut_kerf</code> and{" "}
-              <code className="mono">generate_copy</code>. Configure it with env
-              vars — provider and model are optional (defaults: anthropic, preset
-              model):
+              <TextLink href="/agents">Connecting your agent</TextLink> needs no key. To let it use the AI mode as well,
+              run the MCP server on your own computer with your key. It needs Node.js and git, and it adds{" "}
+              <code className="mono text-sm">cut_kerf</code> and <code className="mono text-sm">generate_copy</code> to the
+              tools that need no key.
             </p>
-            <pre
-              className="mono text-xs p-4 overflow-x-auto leading-relaxed"
-              style={{ background: BG_2, border: `1px solid ${ACCENT_DIM}`, color: FG }}
-            >
-              {`{
+            <div className="space-y-4">
+              <CopyBlock
+                label="Local MCP server, with your key"
+                text={`{
   "mcpServers": {
     "kerfbox": {
       "command": "npx",
       "args": ["-y", "github:12burb/kerfbox#mcp"],
       "env": {
         "KERFBOX_BYOK_PROVIDER": "openai",
-        "KERFBOX_BYOK_API_KEY": "sk-...",
-        "KERFBOX_BYOK_MODEL": "gpt-5.1"
+        "KERFBOX_BYOK_API_KEY": "sk-..."
       }
     }
   }
 }`}
-            </pre>
-            <p className="mb-3 mt-4">
-              Or hit the HTTP API directly — no account, no kerf.box API key, just
-              your provider headers:
-            </p>
-            <pre
-              className="mono text-xs p-4 overflow-x-auto leading-relaxed"
-              style={{ background: BG_2, border: `1px solid ${ACCENT_DIM}`, color: FG }}
-            >
-              {`curl -N https://kerfbox.vercel.app/api/strategy \\
+              />
+              <CopyBlock
+                label="Or call the API"
+                text={`curl -N https://kerfbox.vercel.app/api/strategy \\
   -H "X-Provider: gemini" \\
   -H "X-Api-Key: AIza..." \\
   -H "Content-Type: application/json" \\
-  -d '{"url":"https://linear.app","audience":"indie SaaS founders"}'
-
-# Anthropic shorthand (also what kerfbox-mcp <= 0.2 sends):
-#   -H "X-Anthropic-Key: sk-ant-..."
-# Optional headers: X-Model (any model id),
-#   X-Base-Url (custom/ollama endpoints only)`}
-            </pre>
+  -d '{"url":"https://example.com","audience":"first-time founders"}'`}
+              />
+            </div>
             <p className="mt-3">
-              Full schema:{" "}
-              <Link href="/api/openapi.json" style={{ color: ACCENT }}>
-                /api/openapi.json
-              </Link>{" "}
-              (OpenAPI 3.1).
+              Add <code className="mono text-sm">X-Model</code> to pick a model, and{" "}
+              <code className="mono text-sm">X-Base-Url</code> for Ollama or a custom endpoint. The full list is in the{" "}
+              <a href="/api/openapi.json" style={{ color: ACCENT }}>OpenAPI spec</a>.
             </p>
           </section>
 
           {/* TROUBLESHOOTING */}
           <section>
-            <h2 className="serif text-xl mb-4" style={{ fontWeight: 500, color: FG }}>
+            <H2>
               When something fails
-            </h2>
+            </H2>
             <ul className="space-y-3 list-disc pl-5">
               <li>
                 <strong style={{ color: FG }}>&ldquo;Authentication failed&rdquo; / 401.</strong>{" "}
@@ -304,9 +268,9 @@ cd kerfbox && pnpm install && pnpm dev
                 a per-IP abuse cap.
               </li>
               <li>
-                <strong style={{ color: FG }}>The run was refused.</strong> Not an
-                error — the moat didn&apos;t hold. The message says why. Sharpen
-                the audience line and go again.
+                <strong style={{ color: FG }}>The run was refused.</strong> That&apos;s not
+                a fault. A competitor could have copied it. The message says why.
+                Sharpen the audience line and go again.
               </li>
               <li>
                 <strong style={{ color: FG }}>Ollama times out from the hosted app.</strong>{" "}
@@ -330,9 +294,9 @@ cd kerfbox && pnpm install && pnpm dev
 
           {/* PRIVACY NOTE */}
           <section>
-            <h2 className="serif text-xl mb-4" style={{ fontWeight: 500, color: FG }}>
+            <H2>
               What happens to my key?
-            </h2>
+            </H2>
             <p>
               It rides each request as a header, is used once to call your provider,
               and is never stored, logged, or proxied — the server holds no copy.
@@ -354,18 +318,7 @@ cd kerfbox && pnpm install && pnpm dev
               if you&apos;d rather verify than trust.
             </p>
           </section>
-
-          <div className="pt-4" style={{ borderTop: `1px solid ${ACCENT_DIM}` }}>
-            <Link
-              href="/app"
-              className="inline-block mono text-xs uppercase tracking-widest px-6 py-3"
-              style={{ background: ACCENT, color: "#000", fontWeight: 600 }}
-            >
-              cut a kerf →
-            </Link>
-          </div>
         </div>
-      </div>
-    </div>
+    </Shell>
   );
 }

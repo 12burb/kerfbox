@@ -162,7 +162,7 @@ export default function ArchivePage() {
             , or import a .json export.
           </div>
         ) : (
-          <ul className="divide-y" style={{ borderColor: ACCENT_DIM }}>
+          <ul className="divide-y divide-[color:var(--accent-dim)]">
             {entries.map((entry) => {
               const label = entry.kerf.wedge?.claim || entry.kerf.company_summary || "—";
               const when = new Date(entry.createdAt).toLocaleDateString("en-US", {

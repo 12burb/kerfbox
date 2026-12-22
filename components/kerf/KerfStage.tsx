@@ -107,7 +107,7 @@ export default function KerfStage({
             {kerf.company_summary}
           </h2>
         </div>
-        <div className="flex items-center gap-2">
+        <div className="flex shrink-0 items-center gap-2 whitespace-nowrap">
           <button
             onClick={copyClaim}
             className="mono text-[10px] uppercase tracking-widest px-3 py-2 border flex items-center gap-1.5 transition-colors"
@@ -417,7 +417,7 @@ export default function KerfStage({
                 </div>
                 <div className="hidden md:flex col-span-1 items-center justify-center">
                   <span
-                    className="mono text-[10px] px-2 py-1"
+                    className="mono text-[10px] px-2 py-1 whitespace-nowrap"
                     style={{ background: BG_3, color: MUTED }}
                   >
                     {`Idea ${conceptIdx + 1}`}

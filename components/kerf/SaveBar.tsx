@@ -57,7 +57,7 @@ export default function SaveBar({ state, onSave, kerf, meta }: Props) {
             : "Save this plan in your browser, or export it to share."}
         </div>
       </div>
-      <div className="flex flex-wrap items-center gap-2">
+      <div className="flex flex-wrap items-center gap-2 lg:shrink-0 lg:flex-nowrap">
         <button
           onClick={onCopyJson}
           className={baseBtn + " border"}

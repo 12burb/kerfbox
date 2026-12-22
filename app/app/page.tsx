@@ -119,7 +119,12 @@ export default function AppPage() {
     // (no key needed)" never 400s on inputs the demo doesn't even use —
     // and reflect them in state so the working screen and archive metadata
     // stay coherent.
+    // People type "myapp.com"; the API wants a full URL.
     let effectiveUrl = url.trim();
+    if (/^[^\s/:]+\.[^\s/:]+(?:[/:]|$)/.test(effectiveUrl)) {
+      effectiveUrl = `https://${effectiveUrl}`;
+      setUrl(effectiveUrl);
+    }
     let effectiveAudience = audience.trim();
     if (demoMode) {
       let urlOk = false;

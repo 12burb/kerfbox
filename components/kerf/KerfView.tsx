@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import KerfStage from "./KerfStage";
 import CopyModal from "./CopyModal";
 import { CopySchema, type Kerf, type CalendarEntry, type Copy } from "@/lib/schema";
+import type { KerfMeta } from "@/lib/export";
 import { buildByokHeaders, defaultByokSettings, loadByokSettings, type ByokSettings } from "@/lib/byok-store";
 
 /**
@@ -25,7 +26,7 @@ export default function KerfView({
   /** Epoch ms the kerf was saved — shown in KerfStage's masthead. */
   generatedAt?: number;
   /** Originating url/audience — threaded into the markdown export. */
-  meta?: { url?: string; audience?: string };
+  meta?: KerfMeta;
 }) {
   const [selectedEntry, setSelectedEntry] = useState<CalendarEntry | null>(null);
   const [copyData, setCopyData] = useState<Copy | null>(null);
@@ -92,6 +93,7 @@ export default function KerfView({
           copy={copyData}
           loading={copyLoading}
           error={copyError}
+          demo={Object.keys(buildByokHeaders(byok)).length === 0}
           onRetry={() => generateCopy(selectedEntry)}
           onClose={() => {
             copyAbortRef.current?.abort();

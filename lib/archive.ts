@@ -22,6 +22,8 @@ export type ArchivedKerf = {
   id: string;
   url: string;
   audience: string;
+  /** Canned sample data (a demo run), not about the visitor's product. */
+  demo?: boolean;
   kerf: Kerf;
   /** ms since epoch (Date.now()). */
   createdAt: number;
@@ -72,7 +74,7 @@ function coerceEntry(raw: unknown): ArchivedKerf | null {
     typeof r.createdAt === "number" && Number.isFinite(r.createdAt)
       ? r.createdAt
       : Date.now();
-  return { id, url, audience, kerf: parsed.data, createdAt };
+  return { id, url, audience, demo: r.demo === true, kerf: parsed.data, createdAt };
 }
 
 /**
@@ -119,14 +121,16 @@ function writeAll(entries: ArchivedKerf[]): boolean {
  * or null if persistence failed. Newest entries sort first.
  */
 export function saveToArchive(input: {
-  url: string;
-  audience: string;
+  url?: string;
+  audience?: string;
+  demo?: boolean;
   kerf: Kerf;
 }): ArchivedKerf | null {
   const entry: ArchivedKerf = {
     id: newId(),
-    url: input.url,
-    audience: input.audience,
+    url: input.url ?? "",
+    audience: input.audience ?? "",
+    demo: input.demo === true,
     kerf: input.kerf,
     createdAt: Date.now(),
   };
@@ -142,13 +146,10 @@ export function saveToArchive(input: {
 export function importToArchive(input: {
   url?: string;
   audience?: string;
+  demo?: boolean;
   kerf: Kerf;
 }): ArchivedKerf | null {
-  return saveToArchive({
-    url: input.url ?? "",
-    audience: input.audience ?? "",
-    kerf: input.kerf,
-  });
+  return saveToArchive(input);
 }
 
 /** Delete one entry by id. Returns true if anything changed. */

@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { AlertCircle, Eye, EyeOff, HelpCircle, KeyRound, Play } from "lucide-react";
 import { ACCENT, ACCENT_DIM, BG_2, MUTED } from "./shared";
 import { PROVIDERS, PROVIDER_LIST, type ProviderId } from "@/lib/providers";
@@ -44,6 +44,11 @@ export default function InputStage({
   onRun,
 }: Props) {
   const [keyVisible, setKeyVisible] = useState(false);
+  // A failed run comes back to the top of this form; on a phone the reason is below the fold.
+  const errorRef = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (error) errorRef.current?.scrollIntoView({ block: "center" });
+  }, [error]);
   const preset = PROVIDERS[byok.provider];
   const key = activeKey(byok);
   const model = byok.models[byok.provider] ?? "";
@@ -264,10 +269,12 @@ export default function InputStage({
 
         {error && (
           <div
+            ref={errorRef}
+            role="alert"
             className="flex items-center gap-2 mono text-xs mb-6 p-3"
             style={{ color: ACCENT, background: "#1f0608", border: `1px solid ${ACCENT_DIM}` }}
           >
-            <AlertCircle size={14} /> {error}
+            <AlertCircle size={14} className="flex-shrink-0" /> {error}
           </div>
         )}
 

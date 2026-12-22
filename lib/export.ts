@@ -1,5 +1,12 @@
 import { KerfSchema, type Kerf } from "./schema";
 
+/** Where a kerf came from. `demo` marks canned sample data, which is about no real product. */
+export type KerfMeta = { url?: string; audience?: string; demo?: boolean };
+
+/** Said wherever a demo kerf is shown or exported: its numbers and sources are made up. */
+export const DEMO_NOTICE =
+  "Demo data about a made-up gaming studio. The numbers and sources are samples, not research.";
+
 /**
  * Escape characters that would break out of a markdown inline-link's
  * label `[...]` or URL `(...)`. Citations come from the model and are
@@ -41,13 +48,18 @@ function mdTableCell(s: string): string {
  * → signals → concepts → calendar. The reader sees the cut before the
  * receipts so the document reads like an argument, not an audit.
  */
-export function kerfToMarkdown(kerf: Kerf, meta?: { url?: string; audience?: string }): string {
+export function kerfToMarkdown(kerf: Kerf, meta?: KerfMeta): string {
   const lines: string[] = [];
 
   lines.push(`# ${kerf.wedge.claim}`);
   lines.push("");
   lines.push(`> ${kerf.company_summary}`);
   lines.push("");
+
+  if (meta?.demo) {
+    lines.push(`**${DEMO_NOTICE}**`);
+    lines.push("");
+  }
 
   if (meta?.url || meta?.audience) {
     if (meta.url) lines.push(`**Source:** ${meta.url}`);
@@ -182,6 +194,7 @@ export type KerfExport = {
   exportedAt: number;
   url: string;
   audience: string;
+  demo?: true;
   kerf: Kerf;
 };
 
@@ -191,13 +204,14 @@ export type KerfExport = {
  */
 export function kerfToJson(
   kerf: Kerf,
-  meta?: { url?: string; audience?: string; exportedAt?: number }
+  meta?: KerfMeta & { exportedAt?: number }
 ): string {
   const envelope: KerfExport = {
     format: KERF_EXPORT_FORMAT,
     exportedAt: meta?.exportedAt ?? Date.now(),
     url: meta?.url ?? "",
     audience: meta?.audience ?? "",
+    ...(meta?.demo ? { demo: true as const } : {}),
     kerf,
   };
   return JSON.stringify(envelope, null, 2);
@@ -211,7 +225,7 @@ export function kerfToJson(
  */
 export function parseKerfJson(
   text: string
-): { url: string; audience: string; kerf: Kerf } | null {
+): { url: string; audience: string; demo?: true; kerf: Kerf } | null {
   let raw: unknown;
   try {
     raw = JSON.parse(text);
@@ -230,16 +244,13 @@ export function parseKerfJson(
 
   const url = typeof obj.url === "string" ? obj.url : "";
   const audience = typeof obj.audience === "string" ? obj.audience : "";
-  return { url, audience, kerf: parsed.data };
+  return { url, audience, ...(obj.demo === true ? { demo: true as const } : {}), kerf: parsed.data };
 }
 
 /**
  * Trigger a download of a kerf as a `.json` file. Client-side only.
  */
-export function downloadKerfJson(
-  kerf: Kerf,
-  meta?: { url?: string; audience?: string }
-) {
+export function downloadKerfJson(kerf: Kerf, meta?: KerfMeta) {
   downloadText(`${kerfSlug(kerf)}.kerf.json`, kerfToJson(kerf, meta), "application/json");
 }
 

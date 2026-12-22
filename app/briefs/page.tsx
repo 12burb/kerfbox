@@ -180,6 +180,11 @@ export default function ArchivePage() {
                       {when}
                     </div>
                     <div className="flex items-center gap-4">
+                      {entry.demo && (
+                        <div className="mono text-[10px] uppercase tracking-widest" style={{ color: MUTED }}>
+                          demo data
+                        </div>
+                      )}
                       {entry.url && (
                         <div
                           className="mono text-[10px] uppercase tracking-widest truncate max-w-[40vw]"

@@ -4,7 +4,7 @@ import { useEffect, useState } from "react";
 import { Check, ChevronRight, Copy as CopyIcon, Download, Quote, Shield } from "lucide-react";
 import { ACCENT, ACCENT_DIM, BG_2, BG_3, INK, MUTED, platformStyle } from "./shared";
 import type { Kerf, CalendarEntry } from "@/lib/schema";
-import { kerfSlug, kerfToMarkdown, downloadText } from "@/lib/export";
+import { DEMO_NOTICE, kerfSlug, kerfToMarkdown, downloadText, type KerfMeta } from "@/lib/export";
 
 type Props = {
   kerf: Kerf;
@@ -17,8 +17,8 @@ type Props = {
    * date differs from the visitor's local date.
    */
   generatedAt?: number;
-  /** Originating url/audience — threaded into the markdown export header. */
-  meta?: { url?: string; audience?: string };
+  /** Where it came from: threaded into the markdown export, and labels demo data. */
+  meta?: KerfMeta;
   /**
    * When false, calendar entries render as static rows (no click, no
    * hover transform, no chevron, no "click → generate copy" hint).
@@ -83,6 +83,11 @@ export default function KerfStage({
 
   return (
     <div className="relative reveal">
+      {meta?.demo && (
+        <p className="mb-8 p-4 text-sm" style={{ border: `1px dashed ${ACCENT}`, color: INK }}>
+          {DEMO_NOTICE} Run with your own AI key to cut one for your product.
+        </p>
+      )}
       {/* Masthead */}
       <div
         className="flex items-end justify-between mb-10 pb-6"
